@@ -11,11 +11,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
           cache: gradle
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew || true
-      - name: Build with Gradle
-        run: gradle assembleDebug
+      - name: Build with Gradle (Debug Mode)
+        # اضافه کردن --info و --stacktrace برای دیدن علت واقعی خطا
+        run: gradle assembleDebug --info --stacktrace
       - name: Upload APK
+        if: success()
         uses: actions/upload-artifact@v3
         with:
           name: app-debug
