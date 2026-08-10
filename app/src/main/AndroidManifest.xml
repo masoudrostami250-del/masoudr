@@ -10,5 +10,6 @@
             </intent-filter>
         </activity>
         <receiver android:name=".VoiceAlarmReceiver" android:enabled="true" android:exported="false" />
+    <service android:name=".VoiceService" android:enabled="true" android:exported="false" />
     </application>
 </manifest>
