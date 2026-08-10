@@ -3,6 +3,7 @@ package com.voiceclock.app
 import android.content.*
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.os.Build
 import java.util.*
 
 class VoiceAlarmReceiver : BroadcastReceiver() {
@@ -13,25 +14,36 @@ class VoiceAlarmReceiver : BroadcastReceiver() {
 
         if (hour !in 0..7) {
             val text = "ساعت  و  می‌باشد"
-            
-            // بیدار کردن سرویس برای پخش صدا
             val serviceIntent = Intent(context, VoiceService::class.java).apply {
                 putExtra("text", text)
             }
             
-            // برای اندروید ۸ به بالا باید از startForegroundService استفاده کرد یا 
-            // در اینجا برای سادگی از startService استفاده می‌کنیم (ممکن است در برخی نسخه‌ها نیاز به Service Foreground داشته باشد)
-            context.startService(serviceIntent)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                context.startForegroundService(serviceIntent)
+            } else {
+                context.startService(serviceIntent)
+            }
         }
 
-        // تنظیم آلارم بعدی
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         val nextIntent = Intent(context, VoiceAlarmReceiver::class.java)
         val pendingIntent = PendingIntent.getBroadcast(
             context, 0, nextIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val triggerTime = System.currentTimeMillis() + (2 * 60 * 60 * 1000)
-        alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+        
+        // تنظیم برای تست: فعلاً بگذار ۵ دقیقه دیگر (برای تست سریع‌تر)
+        // بعداً می‌توانی به (2 * 60 * 60 * 1000) برگردانی
+        val triggerTime = System.currentTimeMillis() + (5 * 60 * 1000) 
+        
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (alarmManager.canScheduleExactAlarms()) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+            } else {
+                alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+            }
+        } else {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+        }
     }
 }
