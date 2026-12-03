@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.RecognizerIntent;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -45,7 +47,10 @@ public class MainActivity extends Activity {
         pendingSpeech = firstText;
         sayStatus("در حال آماده‌سازی صدای فارسی...");
         try {
-            tts = new TextToSpeech(this, result -> runOnUiThread(() -> {
+            Handler mainHandler = new Handler(Looper.getMainLooper());
+            // Pin the engine selected for this build and always defer onInit handling
+            // until after the TextToSpeech constructor has returned and assigned tts.
+            TextToSpeech created = new TextToSpeech(this, result -> mainHandler.post(() -> {
                 ttsInitializing = false;
                 if (result != TextToSpeech.SUCCESS || tts == null) {
                     ttsReady = false;
@@ -78,7 +83,8 @@ public class MainActivity extends Activity {
                     pendingSpeech = null;
                     sayStatus("موتور صدا با این گوشی سازگار نیست؛ برنامه باز می‌ماند.");
                 }
-            }));
+            }), "com.github.opscalehub.avacore");
+            tts = created;
         } catch (Exception ex) {
             ttsInitializing = false;
             ttsReady = false;
