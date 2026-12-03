@@ -8,7 +8,6 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.view.Gravity;
@@ -21,7 +20,7 @@ import java.util.Locale;
 
 public class MainActivity extends Activity {
     private static final int REQ_AUDIO = 41;
-    private SpeechRecognizer recognizer;
+    private static final int REQ_SPEECH = 42;
     private TextToSpeech tts;
     private TextView status;
     private boolean ttsReady = false;
@@ -121,50 +120,37 @@ public class MainActivity extends Activity {
 
     private void listen() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO); return;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
+            return;
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { sayStatus("تشخیص گفتار در این گوشی در دسترس نیست."); return; }
-        if (recognizer != null) recognizer.destroy();
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this);
-        recognizer.setRecognitionListener(new android.speech.RecognitionListener() {
-            public void onReadyForSpeech(Bundle p) { sayStatus("گوش می‌دهم..."); }
-            public void onBeginningOfSpeech() {}
-            public void onRmsChanged(float r) {}
-            public void onBufferReceived(byte[] b) {}
-            public void onEndOfSpeech() { sayStatus("در حال بررسی فرمان..."); }
-            public void onError(int e) {
-                String message;
-                switch (e) {
-                    case SpeechRecognizer.ERROR_NETWORK:
-                    case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
-                        message = "اتصال اینترنت یا سرویس تشخیص گفتار در دسترس نیست.";
-                        break;
-                    case SpeechRecognizer.ERROR_NO_MATCH:
-                        message = "گفتار فارسی تشخیص داده نشد؛ واضح‌تر و نزدیک‌تر صحبت کنید.";
-                        break;
-                    case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
-                        message = "دسترسی میکروفون داده نشده است.";
-                        break;
-                    case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
-                        message = "موتور تشخیص گفتار مشغول است؛ دوباره بزنید.";
-                        break;
-                    default:
-                        message = "تشخیص گفتار خطا داد (کد " + e + ").";
-                        break;
-                }
-                sayStatus(message);
-            }
-            public void onResults(Bundle b) { ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if(a!=null&&!a.isEmpty()) handle(a.get(0)); }
-            public void onPartialResults(Bundle b) {}
-            public void onEvent(int t, Bundle p) {}
-        });
+        // Use Android's standard recognition activity. This lets the installed
+        // Google speech UI/provider handle Persian instead of binding directly
+        // to a possibly incompatible SpeechRecognizer service.
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
-        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "fa-IR");
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT, "فارسی صحبت کنید");
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
-        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-        recognizer.startListening(i);
+        try {
+            sayStatus("در حال باز کردن تشخیص گفتار فارسی...");
+            startActivityForResult(i, REQ_SPEECH);
+        } catch (Exception ex) {
+            sayStatus("سرویس تشخیص گفتار گوگل در دسترس نیست؛ برنامه Google را بررسی کنید.");
+        }
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_SPEECH) return;
+        if (resultCode == RESULT_OK && data != null) {
+            ArrayList<String> results = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+            if (results != null && !results.isEmpty() && results.get(0) != null && !results.get(0).trim().isEmpty()) {
+                handle(results.get(0));
+                return;
+            }
+        }
+        sayStatus("گفتار فارسی دریافت نشد؛ دوباره صحبت کنید.");
     }
 
     private void handle(String raw) {
@@ -212,5 +198,5 @@ public class MainActivity extends Activity {
             sayStatus("خطا در پخش صدا؛ برنامه باز می‌ماند.");
         }
     }
-    @Override protected void onDestroy() { if (recognizer != null) recognizer.destroy(); if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
+    @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
 }
