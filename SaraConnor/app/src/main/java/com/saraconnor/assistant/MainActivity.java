@@ -88,10 +88,6 @@ public class MainActivity extends Activity {
         }
     }
 
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
-            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
-    }
-
     private void showTtsHelp() {
         runOnUiThread(() -> new AlertDialog.Builder(this)
             .setTitle("صدای فارسی در دسترس نیست")
