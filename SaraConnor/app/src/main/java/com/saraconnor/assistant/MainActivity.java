@@ -59,7 +59,7 @@ public class MainActivity extends Activity {
                 @Override public void onError(String id) { runOnUiThread(() -> sayStatus("پخش صدا ناموفق بود. تنظیمات صدای گوشی را بررسی کنید.")); }
             });
             ttsReady = true;
-            speak("سلام، من سارا کانر هستم. دستیار هوشمند شما. آماده‌ام، بفرمایید.");
+            speak("سلام، من جان کانر هستم. دستیار هوشمند شما. آماده‌ام، بفرمایید.");
         });
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
         root.setPadding(28, 32, 28, 32);
         root.setBackgroundColor(0xFF101820);
         TextView title = new TextView(this);
-        title.setText("سارا کانر"); title.setTextSize(32); title.setTextColor(0xFFFFFFFF); title.setGravity(Gravity.CENTER);
+        title.setText("جان کانر"); title.setTextSize(32); title.setTextColor(0xFFFFFFFF); title.setGravity(Gravity.CENTER);
         root.addView(title, new LinearLayout.LayoutParams(-1, -2));
         status = new TextView(this);
         status.setText("دستیار در حال راه‌اندازی است."); status.setTextSize(18); status.setTextColor(0xFFE0E6ED); status.setGravity(Gravity.CENTER);
