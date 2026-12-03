@@ -132,7 +132,28 @@ public class MainActivity extends Activity {
             public void onRmsChanged(float r) {}
             public void onBufferReceived(byte[] b) {}
             public void onEndOfSpeech() { sayStatus("در حال بررسی فرمان..."); }
-            public void onError(int e) { sayStatus("صدا دریافت نشد؛ دوباره تلاش کنید."); }
+            public void onError(int e) {
+                String message;
+                switch (e) {
+                    case SpeechRecognizer.ERROR_NETWORK:
+                    case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+                        message = "اتصال اینترنت یا سرویس تشخیص گفتار در دسترس نیست.";
+                        break;
+                    case SpeechRecognizer.ERROR_NO_MATCH:
+                        message = "گفتار فارسی تشخیص داده نشد؛ واضح‌تر و نزدیک‌تر صحبت کنید.";
+                        break;
+                    case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS:
+                        message = "دسترسی میکروفون داده نشده است.";
+                        break;
+                    case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+                        message = "موتور تشخیص گفتار مشغول است؛ دوباره بزنید.";
+                        break;
+                    default:
+                        message = "تشخیص گفتار خطا داد (کد " + e + ").";
+                        break;
+                }
+                sayStatus(message);
+            }
             public void onResults(Bundle b) { ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION); if(a!=null&&!a.isEmpty()) handle(a.get(0)); }
             public void onPartialResults(Bundle b) {}
             public void onEvent(int t, Bundle p) {}
@@ -140,7 +161,9 @@ public class MainActivity extends Activity {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fa-IR");
-        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true);
+        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false);
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
         recognizer.startListening(i);
     }
 
