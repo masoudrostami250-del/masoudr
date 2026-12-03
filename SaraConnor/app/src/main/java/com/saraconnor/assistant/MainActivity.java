@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
                 ttsInitializing = false;
                 if (result != TextToSpeech.SUCCESS || tts == null) {
                     ttsReady = false;
-                    sayStatus("موتور صدا پاسخ نداد. برنامه باز می‌ماند؛ موتور گوگل یا سامسونگ را انتخاب کنید.");
+                    sayStatus("موتور صدا آماده نشد؛ نتیجه=" + result + " | موتورهای نصب‌شده: " + getPackageManager().queryIntentServices(new Intent("android.speech.tts.engine.TTS_SERVICE"), 0).size());
                     pendingSpeech = null;
                     return;
                 }
@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
             ttsInitializing = false;
             ttsReady = false;
             pendingSpeech = null;
-            sayStatus("راه‌اندازی موتور صدا ناموفق بود؛ برنامه باز می‌ماند.");
+            sayStatus("خطای ساخت موتور صدا: " + ex.getClass().getSimpleName() + " | " + String.valueOf(ex.getMessage()) + " | موتور پیش‌فرض: " + String.valueOf(getPackageManager().queryIntentServices(new Intent("android.speech.tts.engine.TTS_SERVICE"), 0).size()) + " سرویس TTS نصب‌شده");
         }
     }
 
