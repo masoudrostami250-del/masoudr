@@ -1,0 +1,33 @@
+name: Build Sara Connor APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ sara-connor-android9 ]
+    paths:
+      - 'SaraConnor/**'
+      - '.github/workflows/sara-connor-android9.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK packages
+        run: yes | sdkmanager --licenses >/dev/null && sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Install Gradle
+        run: |
+          curl -L https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp
+      - name: Build debug APK
+        run: /tmp/gradle-8.7/bin/gradle -p SaraConnor assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SaraConnor-debug-apk
+          path: SaraConnor/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
