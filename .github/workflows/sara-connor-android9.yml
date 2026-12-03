@@ -1,9 +1,9 @@
-name: Build Sara Connor APK
+name: Build John Connor APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [ sara-connor-android9 ]
+    branches: [ sara-connor-android9, john-connor-avacore-offline-tts ]
     paths:
       - 'SaraConnor/**'
       - '.github/workflows/sara-connor-android9.yml'
@@ -30,6 +30,6 @@ jobs:
         run: /tmp/gradle-8.7/bin/gradle -p SaraConnor assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: SaraConnor-debug-apk
+          name: JohnConnor-debug-apk
           path: SaraConnor/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
