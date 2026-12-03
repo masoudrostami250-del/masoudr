@@ -48,8 +48,8 @@ public class MainActivity extends Activity {
         sayStatus("در حال آماده‌سازی صدای فارسی...");
         try {
             Handler mainHandler = new Handler(Looper.getMainLooper());
-            // Pin the engine selected for this build and always defer onInit handling
-            // until after the TextToSpeech constructor has returned and assigned tts.
+            // Use the Android system's selected TTS engine (AvaCore was selected in Settings).
+            // Defer onInit handling until the constructor has returned and assigned tts.
             TextToSpeech created = new TextToSpeech(this, result -> mainHandler.post(() -> {
                 ttsInitializing = false;
                 if (result != TextToSpeech.SUCCESS || tts == null) {
@@ -83,7 +83,7 @@ public class MainActivity extends Activity {
                     pendingSpeech = null;
                     sayStatus("موتور صدا با این گوشی سازگار نیست؛ برنامه باز می‌ماند.");
                 }
-            }), "com.github.opscalehub.avacore");
+            }));
             tts = created;
         } catch (Exception ex) {
             ttsInitializing = false;
