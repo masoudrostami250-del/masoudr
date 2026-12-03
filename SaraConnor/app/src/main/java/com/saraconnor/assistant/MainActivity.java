@@ -29,38 +29,65 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
         buildUi();
+        sayStatus("جان کانر آماده است. برای شروع، دکمهٔ صحبت را بزنید.");
+        // TTS is initialized only when speech is first requested. This prevents
+        // a third-party TTS engine from crashing the app during Activity startup.
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
+    }
+
+    private boolean ttsInitializing = false;
+    private String pendingSpeech;
+
+    private void initializeTts(String firstText) {
+        if (ttsReady && tts != null) { speakNow(firstText); return; }
+        if (ttsInitializing) { pendingSpeech = firstText; return; }
+        ttsInitializing = true;
+        pendingSpeech = firstText;
         sayStatus("در حال آماده‌سازی صدای فارسی...");
-        tts = new TextToSpeech(this, result -> {
-            if (result != TextToSpeech.SUCCESS) {
-                sayStatus("موتور تبدیل متن به گفتار فعال نشد.");
-                showTtsHelp();
-                return;
-            }
-            Locale fa = new Locale("fa", "IR");
-            int availability = tts.isLanguageAvailable(fa);
-            if (availability < TextToSpeech.LANG_AVAILABLE) {
-                ttsReady = false;
-                sayStatus("صدای فارسی روی گوشی نصب نیست.");
-                showTtsHelp();
-                return;
-            }
-            int setResult = tts.setLanguage(fa);
-            if (setResult < TextToSpeech.LANG_AVAILABLE) {
-                ttsReady = false;
-                sayStatus("فعال‌سازی صدای فارسی ناموفق بود.");
-                showTtsHelp();
-                return;
-            }
-            tts.setSpeechRate(0.92f);
-            tts.setPitch(1.0f);
-            tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                @Override public void onStart(String id) { runOnUiThread(() -> sayStatus("سارا در حال صحبت است...")); }
-                @Override public void onDone(String id) { runOnUiThread(() -> sayStatus("سارا آماده است. برای صحبت، دکمه را بزنید.")); }
-                @Override public void onError(String id) { runOnUiThread(() -> sayStatus("پخش صدا ناموفق بود. تنظیمات صدای گوشی را بررسی کنید.")); }
-            });
-            ttsReady = true;
-            speak("سلام، من جان کانر هستم. دستیار هوشمند شما. آماده‌ام، بفرمایید.");
-        });
+        try {
+            tts = new TextToSpeech(this, result -> runOnUiThread(() -> {
+                ttsInitializing = false;
+                if (result != TextToSpeech.SUCCESS || tts == null) {
+                    ttsReady = false;
+                    sayStatus("موتور صدا پاسخ نداد. برنامه باز می‌ماند؛ موتور گوگل یا سامسونگ را انتخاب کنید.");
+                    pendingSpeech = null;
+                    return;
+                }
+                try {
+                    Locale fa = new Locale("fa", "IR");
+                    int availability = tts.isLanguageAvailable(fa);
+                    if (availability < TextToSpeech.LANG_AVAILABLE || tts.setLanguage(fa) < TextToSpeech.LANG_AVAILABLE) {
+                        ttsReady = false;
+                        sayStatus("صدای فارسی در موتور انتخاب‌شده موجود نیست.");
+                        pendingSpeech = null;
+                        return;
+                    }
+                    tts.setSpeechRate(0.92f);
+                    tts.setPitch(1.0f);
+                    tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override public void onStart(String id) { runOnUiThread(() -> sayStatus("جان کانر در حال صحبت است...")); }
+                        @Override public void onDone(String id) { runOnUiThread(() -> sayStatus("جان کانر آماده است. برای صحبت، دکمه را بزنید.")); }
+                        @Override public void onError(String id) { runOnUiThread(() -> sayStatus("پخش صدا ناموفق بود. تنظیمات موتور صدا را بررسی کنید.")); }
+                    });
+                    ttsReady = true;
+                    String text = pendingSpeech;
+                    pendingSpeech = null;
+                    if (text != null) speakNow(text);
+                } catch (Exception ex) {
+                    ttsReady = false;
+                    pendingSpeech = null;
+                    sayStatus("موتور صدا با این گوشی سازگار نیست؛ برنامه باز می‌ماند.");
+                }
+            }));
+        } catch (Exception ex) {
+            ttsInitializing = false;
+            ttsReady = false;
+            pendingSpeech = null;
+            sayStatus("راه‌اندازی موتور صدا ناموفق بود؛ برنامه باز می‌ماند.");
+        }
+    }
+
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_AUDIO);
     }
@@ -68,7 +95,7 @@ public class MainActivity extends Activity {
     private void showTtsHelp() {
         runOnUiThread(() -> new AlertDialog.Builder(this)
             .setTitle("صدای فارسی در دسترس نیست")
-            .setMessage("برای شنیدن صدای سارا، باید موتور تبدیل متن به گفتار گوشی صدای فارسی داشته باشد. از تنظیمات تبدیل متن به گفتار، صدای فارسی را نصب یا موتور دیگری را انتخاب کنید.")
+            .setMessage("برای شنیدن صدای جان کانر، باید موتور تبدیل متن به گفتار گوشی صدای فارسی داشته باشد. از تنظیمات تبدیل متن به گفتار، صدای فارسی را نصب یا موتور دیگری را انتخاب کنید.")
             .setPositiveButton("نصب داده‌های صوتی", (d, w) -> {
                 try { startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA)); }
                 catch (Exception e) { sayStatus("از تنظیمات گوشی، خروجی تبدیل متن به گفتار را باز کنید."); }
@@ -89,7 +116,7 @@ public class MainActivity extends Activity {
         status = new TextView(this);
         status.setText("دستیار در حال راه‌اندازی است."); status.setTextSize(18); status.setTextColor(0xFFE0E6ED); status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2); sp.setMargins(0, 32, 0, 32); root.addView(status, sp);
-        Button listen = new Button(this); listen.setText("صحبت با سارا"); listen.setTextSize(20); listen.setOnClickListener(v -> listen());
+        Button listen = new Button(this); listen.setText("صحبت با جان کانر"); listen.setTextSize(20); listen.setOnClickListener(v -> listen());
         root.addView(listen, new LinearLayout.LayoutParams(-1, -2));
         Button news = new Button(this); news.setText("خبرهای مهم جهان"); news.setOnClickListener(v -> openSearch("خبرهای مهم جهان امروز"));
         root.addView(news, new LinearLayout.LayoutParams(-1, -2));
@@ -151,9 +178,19 @@ public class MainActivity extends Activity {
     }
     private void sayStatus(String s) { if (status != null) status.setText(s); }
     private void speak(String s) {
-        if (tts != null && ttsReady) {
-            int result = tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "sara-utterance");
+        if (!ttsReady || tts == null) {
+            initializeTts(s);
+            return;
+        }
+        speakNow(s);
+    }
+
+    private void speakNow(String s) {
+        try {
+            int result = tts.speak(s, TextToSpeech.QUEUE_FLUSH, null, "john-utterance");
             if (result == TextToSpeech.ERROR) sayStatus("موتور صدای فارسی نتوانست صحبت کند.");
+        } catch (Exception ex) {
+            sayStatus("خطا در پخش صدا؛ برنامه باز می‌ماند.");
         }
     }
     @Override protected void onDestroy() { if (recognizer != null) recognizer.destroy(); if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
