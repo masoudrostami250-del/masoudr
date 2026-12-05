@@ -7,6 +7,7 @@ on:
       - ".github/workflows/varamin-crash-diagnostic.yml"
       - "varamin-navigation/VaraminOfflineSeed.kt"
       - "varamin-navigation/values-fa/**"
+      - "varamin-navigation/PERSIAN_LOCALIZATION_TRIGGER.txt"
   workflow_dispatch:
 
 permissions:
