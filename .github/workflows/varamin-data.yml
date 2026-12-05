@@ -183,6 +183,8 @@ jobs:
           (cd atlas/out/search && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/search-data.zip" ./*)
           (cd atlas/app/src/main/assets/varamin && zip -q -0 routing.zip routing-data.zip && zip -q -0 search.zip search-data.zip)
           cp varamin-navigation/VaraminOfflineSeed.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/VaraminOfflineSeed.kt
+          mkdir -p atlas/app/src/main/res/values-fa
+          cp varamin-navigation/values-fa/*.xml atlas/app/src/main/res/values-fa/
           python3 - <<'PY'
           from pathlib import Path
           p = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-application.kt")
@@ -199,6 +201,20 @@ jobs:
           if hook.strip() not in a:
               assert anchor in a, "AtlasActivity startup insertion point not found"
               a = a.replace(anchor, hook + anchor, 1)
+          activity.write_text(a)
+          a = activity.read_text()
+          a = a.replace("import android.content.Intent\n", "import android.content.Intent\nimport android.content.Context\nimport android.content.res.Configuration\nimport java.util.Locale\n")
+          locale_hook = """    override fun attachBaseContext(newBase: Context) {
+              val locale = Locale("fa")
+              val config = Configuration(newBase.resources.configuration)
+              config.setLocale(locale)
+              config.setLayoutDirection(locale)
+              super.attachBaseContext(newBase.createConfigurationContext(config))
+          }
+
+"""
+          if "override fun attachBaseContext(newBase: Context)" not in a:
+              a = a.replace("class AtlasActivity : ComponentActivity() {\n", "class AtlasActivity : ComponentActivity() {\n" + locale_hook)
           activity.write_text(a)
           PY
           ls -lh atlas/app/src/main/assets/varamin
