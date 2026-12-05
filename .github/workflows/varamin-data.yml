@@ -194,8 +194,8 @@ jobs:
           p.write_text(s)
           activity = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-activity.kt")
           a = activity.read_text()
-          hook = "        VaraminOfflineSeed.showStartupError(this)\\n"
-          anchor = "        enableEdgeToEdge()\\n"
+          hook = "        VaraminOfflineSeed.showStartupError(this)\n"
+          anchor = "        enableEdgeToEdge()\n"
           if hook.strip() not in a:
               assert anchor in a, "AtlasActivity startup insertion point not found"
               a = a.replace(anchor, hook + anchor, 1)
