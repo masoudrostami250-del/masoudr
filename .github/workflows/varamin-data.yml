@@ -33,7 +33,24 @@ jobs:
       - name: Download Iran OSM extract
         run: |
           mkdir -p data
-          curl -fL --retry 3 https://download.geofabrik.de/asia/iran-latest.osm.pbf -o data/iran.osm.pbf
+          URLS=(
+            "https://download.geofabrik.de/asia/iran-latest.osm.pbf"
+            "https://download.openstreetmap.fr/extracts/asia/iran.osm.pbf"
+          )
+          downloaded=false
+          for url in "${URLS[@]}"; do
+            echo "Trying OSM source: $url"
+            if curl -fL --connect-timeout 20 --max-time 1800 --retry 2 --retry-all-errors "$url" -o data/iran.osm.pbf && test -s data/iran.osm.pbf; then
+              downloaded=true
+              break
+            fi
+            rm -f data/iran.osm.pbf
+          done
+          if [ "$downloaded" != true ]; then
+            echo "All Iran OSM download sources failed"
+            exit 1
+          fi
+          ls -lh data/iran.osm.pbf
 
       - name: Fetch and convert Varamin city boundary
         run: |
