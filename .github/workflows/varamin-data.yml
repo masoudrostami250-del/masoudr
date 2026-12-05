@@ -47,7 +47,7 @@ jobs:
           >;
           out skel qt;
           EOF
-          curl -fL --retry 3 --data-urlencode data@data/boundary/query.txt https://overpass-api.de/api/interpreter -o data/boundary/relation.json
+          curl -fL --retry 3 --data-urlencode data@data/boundary/query.txt https://overpass.kumi.systems/api/interpreter -o data/boundary/relation.json
           cd data/boundary
           npm init -y >/dev/null
           npm install --no-audit --no-fund osmtogeojson
