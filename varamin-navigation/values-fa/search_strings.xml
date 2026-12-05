@@ -1,0 +1,10 @@
+<resources>
+    <string name="search_places">جست‌وجوی مکان</string><string name="search_places_addresses">جست‌وجوی مکان یا نشانی</string><string name="search_clear">پاک‌کردن جست‌وجو</string>
+    <string name="search_voice">جست‌وجوی صوتی</string><string name="search_plan_route">برنامه‌ریزی مسیر</string><string name="search_no_recognizer">برنامه تشخیص گفتار روی این دستگاه نصب نیست</string>
+    <string name="search_no_matches">مکانی با این عبارت پیدا نشد</string><string name="search_preparing">داده‌های جست‌وجو هنوز آماده می‌شوند؛ ممکن است مکان‌های بیشتری اضافه شوند.</string>
+    <string name="search_failed">جست‌وجو در دسترس نیست. دوباره تلاش کنید یا نقطه‌ای روی نقشه انتخاب کنید.</string><string name="search_recent">جست‌وجوها و مکان‌های اخیر</string>
+    <string name="search_clear_history">پاک‌کردن تاریخچه</string><string name="search_remove_recent">حذف %1$s از تاریخچه</string><string name="search_save">ذخیره این مکان</string><string name="search_unsave">حذف مکان ذخیره‌شده</string>
+    <string name="search_back_directions">بازگشت به مسیریابی</string><string name="search_your_location">موقعیت شما</string><string name="search_use_gps">استفاده از موقعیت فعلی GPS</string>
+    <string name="search_choose_map">انتخاب روی نقشه</string><string name="search_place_pin">برای قراردادن نشانگر روی نقشه بزنید</string><string name="search_saved_places">مکان‌های ذخیره‌شده</string>
+    <string name="search_picker_empty">نام مکان را جست‌وجو کنید یا نقطه‌ای روی نقشه انتخاب کنید.</string><string name="search_picker_no_matches">مکانی در نقشه‌های آفلاین پیدا نشد؛ نام دیگری وارد کنید یا روی نقشه انتخاب کنید.</string>
+</resources>
