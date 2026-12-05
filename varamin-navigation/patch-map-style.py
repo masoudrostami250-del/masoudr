@@ -3,7 +3,10 @@
 import json
 from pathlib import Path
 
-target = Path("lib/map-style/src/main/assets/style-template.json")
+root = Path(".")
+if not (root / "lib/map-style/src/main/assets/style-template.json").is_file():
+    root = root / "atlas"
+target = root / "lib/map-style/src/main/assets/style-template.json"
 style = json.loads(target.read_text(encoding="utf-8"))
 layers = style.get("layers")
 if not isinstance(layers, list):
