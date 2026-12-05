@@ -87,6 +87,7 @@ jobs:
           (cd data/search && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/search-data.zip" ./*)
           (cd atlas/app/src/main/assets/varamin && zip -q -0 routing.zip routing-data.zip && zip -q -0 search.zip search-data.zip)
           cp varamin-navigation/VaraminOfflineSeed.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/VaraminOfflineSeed.kt
+          cp varamin-navigation/tts-speaker.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/nav/tts-speaker.kt
           mkdir -p atlas/app/src/main/res/values-fa
           cp varamin-navigation/values-fa/*.xml atlas/app/src/main/res/values-fa/
           python3 - <<'PY'
