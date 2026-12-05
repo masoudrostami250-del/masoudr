@@ -1,0 +1,166 @@
+name: Build Varamin crash diagnostic APK
+
+on:
+  push:
+    branches: [varamin-offline-navigation]
+    paths:
+      - ".github/workflows/varamin-crash-diagnostic.yml"
+      - "varamin-navigation/VaraminOfflineSeed.kt"
+      - "varamin-navigation/values-fa/**"
+      - "varamin-navigation/PERSIAN_LOCALIZATION_TRIGGER.txt"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-crash-diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Checkout Atlas engine
+        uses: actions/checkout@v4
+        with:
+          repository: Mobile-Artificial-Intelligence/atlas
+          ref: main
+          path: atlas
+
+      - name: Download existing Varamin map data
+        uses: actions/download-artifact@v4
+        with:
+          name: varamin-pmtiles
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47577687320
+          path: data/pmtiles
+
+      - name: Download existing Varamin routing data
+        uses: actions/download-artifact@v4
+        with:
+          name: varamin-routing
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47577687320
+          path: data/routing
+
+      - name: Download existing Varamin search data
+        uses: actions/download-artifact@v4
+        with:
+          name: varamin-search
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 47577687320
+          path: data/search
+
+      - name: Verify downloaded datasets
+        run: |
+          test -s data/pmtiles/atlas-varamin.pmtiles
+          test -s data/routing/manifest.json
+          test -s data/search/manifest.json
+          ls -lh data/pmtiles data/routing data/search
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" --channel=3 "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
+          sed -i "s/compileSdk = 37/compileSdk = 36/" atlas/app/build.gradle.kts
+
+      - name: Bundle existing Varamin data and diagnostics
+        run: |
+          sudo apt-get install -y zip
+          mkdir -p atlas/app/src/main/assets/varamin
+          cp data/pmtiles/atlas-varamin.pmtiles atlas/app/src/main/assets/varamin/map.pmtiles
+          (cd data/routing && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/routing-data.zip" ./*)
+          (cd data/search && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/search-data.zip" ./*)
+          (cd atlas/app/src/main/assets/varamin && zip -q -0 routing.zip routing-data.zip && zip -q -0 search.zip search-data.zip)
+          cp varamin-navigation/VaraminOfflineSeed.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/VaraminOfflineSeed.kt
+          mkdir -p atlas/app/src/main/res/values-fa
+          cp varamin-navigation/values-fa/*.xml atlas/app/src/main/res/values-fa/
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          app = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-application.kt")
+          s = app.read_text()
+          crash_install_hook = "        VaraminOfflineSeed.installCrashHandler(this)\n"
+          app_anchor = "        super.onCreate()\n"
+          if crash_install_hook.strip() not in s:
+              assert app_anchor in s, "AtlasApplication crash-handler insertion point not found"
+              s = s.replace(app_anchor, app_anchor + crash_install_hook, 1)
+          maplibre_anchor = "        MapLibre.setConnected(true)\n"
+          if "VaraminOfflineSeed.install(this)" not in s:
+              assert maplibre_anchor in s, "AtlasApplication seed insertion point not found"
+              s = s.replace(maplibre_anchor, maplibre_anchor + "        VaraminOfflineSeed.install(this)\n", 1)
+          app.write_text(s)
+
+          activity = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-activity.kt")
+          a = activity.read_text()
+          crash_show_hook = "        VaraminOfflineSeed.showLastCrash(this)\n"
+          activity_anchor = "        super.onCreate(savedInstanceState)\n"
+          if crash_show_hook.strip() not in a:
+              assert activity_anchor in a, "AtlasActivity crash-report insertion point not found"
+              a = a.replace(activity_anchor, activity_anchor + crash_show_hook, 1)
+          startup_hook = "        VaraminOfflineSeed.showStartupError(this)\n"
+          startup_anchor = "        enableEdgeToEdge()\n"
+          if startup_hook.strip() not in a:
+              assert startup_anchor in a, "AtlasActivity startup-error insertion point not found"
+              a = a.replace(startup_anchor, startup_hook + startup_anchor, 1)
+          a = a.replace("import android.content.Intent\n",
+                        "import android.content.Intent\nimport android.content.Context\nimport android.content.res.Configuration\nimport java.util.Locale\n")
+          locale_hook = """    override fun attachBaseContext(newBase: Context) {
+              val locale = Locale("fa")
+              val config = Configuration(newBase.resources.configuration)
+              config.setLocale(locale)
+              config.setLayoutDirection(locale)
+              super.attachBaseContext(newBase.createConfigurationContext(config))
+          }
+
+          """
+          if "override fun attachBaseContext(newBase: Context)" not in a:
+              anchor = "class AtlasActivity : ComponentActivity() {\n"
+              assert anchor in a, "AtlasActivity locale insertion point not found"
+              a = a.replace(anchor, anchor + locale_hook, 1)
+          activity.write_text(a)
+
+          route_file = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/ui/atlas-state-machine.kt")
+          route_src = route_file.read_text()
+          pattern = r'\} catch \(e: Exception\) \{\s*currentCoroutineContext\(\)\.ensureActive\(\)\s*failRoute\(e\.message \?: "Route failed"\)\s*\}'
+          replacement = '''} catch (t: Throwable) {
+                      android.util.Log.e("VaraminRoute", "Route request failed", t)
+                      currentCoroutineContext().ensureActive()
+                      failRoute("خطای مسیریابی: ${t.javaClass.simpleName} - ${t.message ?: "بدون توضیح"}")
+                  }'''
+          route_src, count = re.subn(pattern, lambda _: replacement, route_src, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely patch route exception handler")
+          route_file.write_text(route_src)
+          PY
+          ls -lh atlas/app/src/main/assets/varamin
+
+      - name: Build Varamin crash diagnostic APK
+        working-directory: atlas
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug -x :app:checkDebugAarMetadata
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Varamin crash diagnostic APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Varamin-crash-diagnostic-APK
+          path: atlas/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
