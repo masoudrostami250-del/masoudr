@@ -46,10 +46,14 @@ object VaraminOfflineSeed {
                         sizeBytes = mapFile.length(),
                         minZoom = header.minZoom,
                         maxZoom = header.maxZoom,
-                        west = header.minLon,
-                        south = header.minLat,
-                        east = header.maxLon,
-                        north = header.maxLat,
+                        // Atlas assigns routing buckets by their 5-degree bucket center.
+                        // Varamin is in E50_N35, so the routing ownership bounds
+                        // must include that bucket center (52.5, 37.5). The PMTiles
+                        // archive itself remains clipped to the city boundary.
+                        west = 50.0,
+                        south = 35.0,
+                        east = 55.0,
+                        north = 40.0,
                         centerLon = header.centerLon,
                         centerLat = header.centerLat,
                         centerZoom = header.centerZoom,
