@@ -198,7 +198,7 @@ jobs:
           route_file.write_text(route_src)
           PY
 
-          python3 ../varamin-navigation/patch-map-style.py
+          python3 varamin-navigation/patch-map-style.py
 
           ls -lh atlas/app/src/main/assets/varamin
 
