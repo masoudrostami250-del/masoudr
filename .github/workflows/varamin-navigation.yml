@@ -15,7 +15,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.2'
       - name: Build isolated Varamin app
         run: gradle -p varamin-navigation assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
