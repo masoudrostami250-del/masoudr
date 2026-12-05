@@ -1,0 +1,17 @@
+name: Varamin workflow diagnostic
+on:
+  push:
+    branches:
+      - varamin-offline-navigation
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm runner starts
+        run: |
+          echo "GitHub Actions runner started"
+          echo "Branch: ${GITHUB_REF}"
+          echo "Commit: ${GITHUB_SHA}"
