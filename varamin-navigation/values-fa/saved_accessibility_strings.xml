@@ -1,0 +1,4 @@
+<resources>
+    <string name="saved_actions_for">عملیات برای %1$s</string><string name="saved_directions_to">مسیریابی به %1$s</string>
+    <string name="saved_home">خانه</string><string name="saved_work">محل کار</string><string name="saved_dropped_pin">نشانگر نقشه</string>
+</resources>
