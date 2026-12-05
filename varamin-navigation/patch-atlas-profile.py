@@ -11,9 +11,7 @@ insert = """    // Keep speed bumps and other mapped traffic-calming devices in 
     String bumpHazard = text(source, "hazard");
     if (trafficCalming != null || "bump".equals(bumpHazard)) {
       String kind = trafficCalming != null ? trafficCalming : "hazard_bump";
-      var marker = source.isPoint()
-        ? features.point("traffic_calming")
-        : features.geometry("traffic_calming", source.worldGeometry().getCentroid());
+      var marker = features.centroid("traffic_calming");
       marker.setZoomRange(13, 15)
         .setAttr("kind", kind)
         .setAttr("label", "دست‌انداز")
