@@ -33,3 +33,5 @@ jobs:
           name: FloatingRectButtons-debug-apk
           path: FloatRects/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+# Trigger build for the updated 88x88 square button.
