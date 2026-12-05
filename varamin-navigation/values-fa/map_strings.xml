@@ -1,0 +1,16 @@
+<resources>
+    <string name="map_attribution">© OpenMapTiles · © مشارکت‌کنندگان OpenStreetMap</string>
+    <string name="map_data_credits">اعتبار داده‌های نقشه</string>
+    <string name="map_data_license">داده‌های نقشه © مشارکت‌کنندگان OpenStreetMap، تحت مجوز ODbL.
+openstreetmap.org/copyright
+
+طرح نقشه: OpenMapTiles. نمایش: MapLibre Native.</string>
+    <string name="map_done">انجام شد</string><string name="map_cancel">لغو</string>
+    <string name="map_directions">مسیریابی</string><string name="map_directions_from">مسیریابی از اینجا</string>
+    <string name="map_add_stop">افزودن توقف</string><string name="map_set_home">ثبت به‌عنوان خانه</string><string name="map_set_work">ثبت به‌عنوان محل کار</string>
+    <string name="map_save_location">ذخیره مکان</string><string name="map_share">اشتراک‌گذاری</string><string name="map_dropped_pin">نشانگر نقشه</string>
+    <string name="map_choose_location">برای انتخاب مکان، روی نقشه بزنید</string><string name="map_tap_place">یک نقطه روی نقشه انتخاب کنید</string>
+    <string name="map_use_location">استفاده از این مکان</string><string name="map_near_road">نزدیک %1$s</string><string name="map_distance_from_center">%1$s از مرکز نقشه</string>
+    <string name="map_choose_start">انتخاب مبدأ</string><string name="map_choose_destination">انتخاب مقصد</string><string name="map_choose_stop">انتخاب توقف %1$s</string>
+    <string name="map_hours">ساعت کاری: %1$s</string><string name="map_phone">تلفن: %1$s</string><string name="map_website">وب‌سایت: %1$s</string><string name="map_wheelchair">دسترسی ویلچر: %1$s</string>
+</resources>
