@@ -29,13 +29,13 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort | tail -n 1)"
+          test -x "$SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses >/dev/null || true
+          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
       - name: Patch TTS service binding
         working-directory: avacore
@@ -46,8 +46,8 @@ jobs:
           s = p.read_text()
           bad = 'android:permission="android.permission.BIND_TEXT_TO_SPEECH_SERVICE"'
           assert s.count(bad) == 1, "Expected AvaCore TTS service permission not found exactly once"
-          # TextToSpeech clients bind directly to the exported TTS_SERVICE.
-          # Requiring an unrecognized service permission makes Android reject the bind.
+          # The manifest's service permission is not a recognized TTS bind permission.
+          # The TTS service is exported and registered for the Android TTS service action.
           s = s.replace(bad, "", 1)
           p.write_text(s)
           assert "BIND_TEXT_TO_SPEECH_SERVICE" not in s
