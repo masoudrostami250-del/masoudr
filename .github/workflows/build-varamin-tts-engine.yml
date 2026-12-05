@@ -1,0 +1,80 @@
+name: Build patched AvaCore Persian TTS engine
+
+on:
+  push:
+    branches: [varamin-offline-navigation]
+    paths:
+      - ".github/workflows/build-varamin-tts-engine.yml"
+      - "varamin-navigation/AVACORE_PERMISSION_FIX.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-avacore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout AvaCore
+        uses: actions/checkout@v4
+        with:
+          repository: PlayFoundryHQ/AvaCore
+          ref: main
+          path: avacore
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+
+      - name: Patch TTS service binding
+        working-directory: avacore
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/AndroidManifest.xml")
+          s = p.read_text()
+          bad = 'android:permission="android.permission.BIND_TEXT_TO_SPEECH_SERVICE"'
+          assert s.count(bad) == 1, "Expected AvaCore TTS service permission not found exactly once"
+          # TextToSpeech clients bind directly to the exported TTS_SERVICE.
+          # Requiring an unrecognized service permission makes Android reject the bind.
+          s = s.replace(bad, "", 1)
+          p.write_text(s)
+          assert "BIND_TEXT_TO_SPEECH_SERVICE" not in s
+          PY
+
+      - name: Download offline Persian voice assets
+        working-directory: avacore
+        run: |
+          chmod +x ./download_assets.sh
+          ./download_assets.sh
+          test -s app/libs/sherpa-onnx.aar
+          test -s app/src/main/assets/tts/model_fa.onnx
+          test -s app/src/main/assets/tts/tokens_fa.txt
+          test -d app/src/main/assets/tts/espeak-ng-data
+
+      - name: Build AvaCore debug TTS engine
+        working-directory: avacore
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk ../AvaCore-Persian-fixed-debug.apk
+          ls -lh ../AvaCore-Persian-fixed-debug.apk
+
+      - name: Upload patched Persian TTS engine
+        uses: actions/upload-artifact@v4
+        with:
+          name: AvaCore-Persian-fixed-debug
+          path: AvaCore-Persian-fixed-debug.apk
+          if-no-files-found: error
+          retention-days: 14
