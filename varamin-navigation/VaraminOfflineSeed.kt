@@ -2,6 +2,7 @@ package com.danemadsen.atlas
 
 import android.content.Context
 import android.util.Log
+import android.widget.Toast
 import com.danemadsen.atlas.data.RegionInfo
 import com.danemadsen.atlas.data.RegionStore
 import com.danemadsen.atlas.graph.GraphBuildManager
@@ -21,6 +22,16 @@ import java.util.zip.ZipFile
 object VaraminOfflineSeed {
     private const val TAG = "VaraminOfflineSeed"
     private const val REGION_ID = "varamin-city"
+    private const val PREFS = "varamin_offline_seed"
+    private const val ERROR_KEY = "install_error"
+
+    /** Shows the previous offline-data installation failure once, on the UI thread. */
+    fun showStartupError(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val error = prefs.getString(ERROR_KEY, null) ?: return
+        prefs.edit().remove(ERROR_KEY).apply()
+        Toast.makeText(context, "خطای نصب اطلاعات مسیریابی: $error", Toast.LENGTH_LONG).show()
+    }
 
     fun install(context: Context) {
         runBlocking {
@@ -73,8 +84,14 @@ object VaraminOfflineSeed {
                             SearchCoordinator.adoptPrebuiltIndex(context, region, it)
                         }
                     }
+                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .edit().remove(ERROR_KEY).putBoolean("installed", true).apply()
                     Log.i(TAG, "Offline Varamin map, routing and search installed")
                 } catch (t: Throwable) {
+                    val detail = (t.message ?: t.javaClass.simpleName)
+                        .replace(Regex("\\s+"), " ").take(180)
+                    context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                        .edit().putString(ERROR_KEY, detail).putBoolean("installed", false).apply()
                     Log.e(TAG, "Could not install bundled Varamin data", t)
                 }
             }
