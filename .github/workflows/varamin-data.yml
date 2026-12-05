@@ -221,7 +221,7 @@ jobs:
           route_file = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/ui/atlas-state-machine.kt")
           route_src = route_file.read_text()
           import re
-          pattern = r'\\} catch \\(e: Exception\\) \\{\\s*currentCoroutineContext\\(\\)\\.ensureActive\\(\\)\\s*failRoute\\(e\\.message \\?: "Route failed"\\)\\s*\\}'
+          pattern = r'\} catch \(e: Exception\) \{\s*currentCoroutineContext\(\)\.ensureActive\(\)\s*failRoute\(e\.message \?: "Route failed"\)\s*\}'
           replacement = '''} catch (t: Throwable) {
                       android.util.Log.e("VaraminRoute", "Route request failed", t)
                       currentCoroutineContext().ensureActive()
