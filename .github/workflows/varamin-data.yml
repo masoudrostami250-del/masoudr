@@ -4,6 +4,8 @@ name: Build Varamin offline map data
 on:
   push:
     branches: [varamin-offline-navigation]
+    paths:
+      - "varamin-navigation/**"
   workflow_dispatch:
 
 permissions:
