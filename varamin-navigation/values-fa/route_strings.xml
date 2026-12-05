@@ -1,0 +1,19 @@
+<resources>
+    <string name="route_destination">مقصد</string><string name="route_stop_number">توقف %1$d</string>
+    <string name="route_move_up">انتقال توقف به بالا</string><string name="route_move_down">انتقال توقف به پایین</string><string name="route_remove_stop">حذف توقف</string>
+    <string name="route_avoid_tolls">پرهیز از عوارضی</string><string name="route_avoid_unpaved">پرهیز از جاده خاکی</string><string name="route_avoid_motorways">پرهیز از بزرگراه</string>
+    <string name="route_your_location">موقعیت شما</string><string name="route_choose_start">انتخاب مبدأ</string><string name="route_choose_destination">انتخاب مقصد</string>
+    <string name="route_compare">مقایسه مسیرها</string><string name="route_comparing">در حال یافتن مسیرهای جایگزین…</string><string name="route_alternative">مسیر %1$d · %2$s</string>
+    <string name="route_no_alternatives">مسیر دیگری در این محدوده پیدا نشد.</string><string name="route_directions">مسیریابی</string><string name="route_close_directions">بستن مسیریابی</string>
+    <string name="route_swap_endpoints">جابه‌جایی مبدأ و مقصد</string><string name="route_reverse_stops">معکوس کردن ترتیب توقف‌ها</string><string name="route_add_stop">افزودن توقف</string>
+    <string name="route_stops_maximum">حداکثر ۹ توقف</string><string name="route_reorder_hint">برای جابه‌جایی نگه دارید</string>
+    <string name="route_profile_car">خودرو</string><string name="route_profile_bike">دوچرخه</string><string name="route_profile_walk">پیاده</string>
+    <string name="route_starting_point">مبدأ</string><string name="route_move_role_up">انتقال %1$s به بالا</string><string name="route_move_role_down">انتقال %1$s به پایین</string>
+    <string name="route_remove_role">حذف %1$s</string><string name="route_reorder_role">تغییر ترتیب %1$s</string><string name="route_move_up_short">بالا</string><string name="route_move_down_short">پایین</string>
+    <string name="route_choose_all_stops">برای دیدن مسیر، مبدأ و همه توقف‌ها را انتخاب کنید.</string><string name="route_finding">در حال محاسبه مسیر…</string>
+    <string name="route_preparing_roads">در حال آماده‌سازی جاده‌های آفلاین؛ محاسبه اولین مسیر در یک محدوده ممکن است چند دقیقه طول بکشد.</string>
+    <string name="route_cancel">لغو</string><string name="route_start">شروع</string><string name="route_preview_origin">پیش‌نمایش مسیر از مبدأ انتخاب‌شده</string>
+    <string name="route_navigate_from_location">مسیریابی از موقعیت من</string><string name="route_retry">تلاش دوباره</string>
+    <string name="route_duration_minutes">%1$d دقیقه</string><string name="route_duration_hours_minutes">%1$d ساعت و %2$02d دقیقه</string><string name="route_ascent">%1$s سربالایی</string>
+    <plurals name="route_distance_with_stops"><item quantity="one">%1$s · %2$d توقف</item><item quantity="other">%1$s · %2$d توقف</item></plurals>
+</resources>
