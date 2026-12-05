@@ -38,21 +38,17 @@ jobs:
       - name: Fetch and convert Varamin city boundary
         run: |
           mkdir -p data/boundary
-          cat > data/boundary/query.txt <<'EOF'
-          [out:json][timeout:180];
-          relation(14051776);
-          out body;
-          >;
-          out skel qt;
-          EOF
-          curl -fL --retry 3 --data-urlencode data@data/boundary/query.txt https://overpass.kumi.systems/api/interpreter -o data/boundary/relation.json
+          curl -fL --retry 3 https://api.openstreetmap.org/api/0.6/relation/14051776/full -o data/boundary/relation.osm
           cd data/boundary
           npm init -y >/dev/null
-          npm install --no-audit --no-fund osmtogeojson
+          npm install --no-audit --no-fund osmtogeojson @xmldom/xmldom
           cat > convert.js <<'EOF'
           const fs = require('fs');
           const convert = require('osmtogeojson');
-          const osm = JSON.parse(fs.readFileSync('relation.json', 'utf8'));
+          const { DOMParser } = require('@xmldom/xmldom');
+          const xml = fs.readFileSync('relation.osm', 'utf8');
+          if (!xml.includes('<osm')) throw new Error('OpenStreetMap returned an invalid relation document');
+          const osm = new DOMParser().parseFromString(xml, 'text/xml');
           const geo = convert(osm);
           const feature = geo.features.find(f =>
             f.id === 'relation/14051776' && f.geometry &&
@@ -65,7 +61,6 @@ jobs:
           console.log('Boundary geometry:', feature.geometry.type);
           EOF
           node convert.js
-
       - name: Extract Varamin city OSM data
         run: |
           osmium extract data/iran.osm.pbf \
