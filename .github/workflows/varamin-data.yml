@@ -3,8 +3,6 @@ name: Build Varamin offline map data
 on:
   push:
     branches: [varamin-offline-navigation]
-    paths:
-      - '.github/workflows/varamin-data.yml'
   workflow_dispatch:
 
 permissions:
