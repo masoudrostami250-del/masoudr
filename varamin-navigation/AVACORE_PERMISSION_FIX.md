@@ -9,3 +9,5 @@ bundled into that engine APK; synthesis is on-device and offline.
 
 Upstream source: https://github.com/PlayFoundryHQ/AvaCore
 AvaCore is GPL-3.0-or-later; its upstream source and license remain applicable.
+
+CI follow-up: Android SDK installer uses only published SDK packages (platforms;android-34 and build-tools;34.0.0), not the removed legacy 'tools' package.
