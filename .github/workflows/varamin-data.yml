@@ -1,4 +1,5 @@
 name: Build Varamin offline map data
+# Rebuild with Persian RTL resources and Varamin routing fix
 
 on:
   push:
