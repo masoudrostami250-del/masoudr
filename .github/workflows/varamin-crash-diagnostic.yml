@@ -1,4 +1,4 @@
-name: Build Varamin crash diagnostic APK
+name: Build Varamin navigation APK with Persian voice and faster location
 
 on:
   push:
@@ -6,6 +6,9 @@ on:
     paths:
       - ".github/workflows/varamin-crash-diagnostic.yml"
       - "varamin-navigation/VaraminOfflineSeed.kt"
+      - "varamin-navigation/tts-speaker.kt"
+      - "varamin-navigation/location-tracker.kt"
+      - "varamin-navigation/voice-hint-text.kt"
       - "varamin-navigation/values-fa/**"
       - "varamin-navigation/PERSIAN_LOCALIZATION_TRIGGER.txt"
   workflow_dispatch:
@@ -78,7 +81,7 @@ jobs:
           "$SDKMANAGER" --channel=3 "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
           sed -i "s/compileSdk = 37/compileSdk = 36/" atlas/app/build.gradle.kts
 
-      - name: Bundle existing Varamin data and diagnostics
+      - name: Bundle existing Varamin data and apply navigation fixes
         run: |
           sudo apt-get install -y zip
           mkdir -p atlas/app/src/main/assets/varamin
@@ -86,10 +89,15 @@ jobs:
           (cd data/routing && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/routing-data.zip" ./*)
           (cd data/search && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/search-data.zip" ./*)
           (cd atlas/app/src/main/assets/varamin && zip -q -0 routing.zip routing-data.zip && zip -q -0 search.zip search-data.zip)
+
           cp varamin-navigation/VaraminOfflineSeed.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/VaraminOfflineSeed.kt
           cp varamin-navigation/tts-speaker.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/nav/tts-speaker.kt
+          cp varamin-navigation/location-tracker.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/location/location-tracker.kt
+          cp varamin-navigation/voice-hint-text.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/nav/voice-hint-text.kt
+
           mkdir -p atlas/app/src/main/res/values-fa
           cp varamin-navigation/values-fa/*.xml atlas/app/src/main/res/values-fa/
+
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -136,6 +144,45 @@ jobs:
               a = a.replace(anchor, anchor + locale_hook, 1)
           activity.write_text(a)
 
+          # Cached/network positions may move the map immediately, but only
+          # actual GPS fixes are allowed to drive turn announcements.
+          fused = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/location/fused-position-tracker.kt")
+          fs = fused.read_text()
+          old_fix = "fusion.tick(now(), fix_confirmed = true)"
+          assert fs.count(old_fix) == 1, "FusedPositionTracker fix emission anchor changed"
+          fs = fs.replace(old_fix, "fusion.tick(now(), fix_confirmed = !event.fix.isApproximate)", 1)
+          fused.write_text(fs)
+
+          progress = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/nav/navigation-progress.kt")
+          ps = progress.read_text()
+          replacements = [
+              ('announcements.add("You have reached stop $completedStops.")',
+               'announcements.add("به توقف شماره $completedStops رسیدید.")'),
+              ('announcements.add("You have arrived.")',
+               'announcements.add("به مقصد رسیدید.")'),
+              ('return if (atMeters > 0) "In ${spokenDistance(atMeters)}, $instruction" else instruction',
+               'return if (atMeters > 0) "تا ${spokenDistance(atMeters)} دیگر، $instruction" else instruction'),
+          ]
+          for old, new in replacements:
+              assert old in ps, f"NavigationProgress patch anchor not found: {old}"
+              ps = ps.replace(old, new, 1)
+          progress.write_text(ps)
+
+          service = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/services/navigation-service.kt")
+          ns = service.read_text()
+          assert 'speaker.speak("Recalculating.")' in ns, "Reroute speech anchor not found"
+          ns = ns.replace('speaker.speak("Recalculating.")',
+                          'speaker.speak("در حال محاسبهٔ دوبارهٔ مسیر.")', 1)
+          old_factory = """private fun newProgressEngine(route: RouteResult) = NavigationProgress(route) { meters ->
+                  AtlasFormatter(AppDisplayPreferences.get(this).units.value).spokenDistance(meters)
+              }"""
+          new_factory = """private fun newProgressEngine(route: RouteResult) = NavigationProgress(route) { meters ->
+                  java.text.NumberFormat.getIntegerInstance(java.util.Locale("fa", "IR")).format(meters) + " متر"
+              }"""
+          assert old_factory in ns, "NavigationService speech-distance factory anchor not found"
+          ns = ns.replace(old_factory, new_factory, 1)
+          service.write_text(ns)
+
           route_file = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/ui/atlas-state-machine.kt")
           route_src = route_file.read_text()
           pattern = r'\} catch \(e: Exception\) \{\s*currentCoroutineContext\(\)\.ensureActive\(\)\s*failRoute\(e\.message \?: "Route failed"\)\s*\}'
@@ -149,19 +196,20 @@ jobs:
               raise SystemExit("Could not safely patch route exception handler")
           route_file.write_text(route_src)
           PY
+
           ls -lh atlas/app/src/main/assets/varamin
 
-      - name: Build Varamin crash diagnostic APK
+      - name: Build Varamin navigation APK
         working-directory: atlas
         run: |
           ./gradlew --no-daemon :app:assembleDebug -x :app:checkDebugAarMetadata
           test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload Varamin crash diagnostic APK
+      - name: Upload Varamin navigation APK
         uses: actions/upload-artifact@v4
         with:
-          name: Varamin-crash-diagnostic-APK
+          name: Varamin-navigation-Persian-voice-APK
           path: atlas/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
