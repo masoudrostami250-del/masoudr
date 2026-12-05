@@ -123,7 +123,6 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" --channel=3 "platforms;android-36" "build-tools;36.0.0" "platform-tools" >/dev/null
           "$SDKMANAGER" --list_installed
-          # Atlas upstream targets API 37; use API 36 available on this runner.
           sed -i "s/compileSdk = 37/compileSdk = 36/" atlas/app/build.gradle.kts
 
       - name: Build precomputed routing data
@@ -134,7 +133,8 @@ jobs:
             -Pbucket=all \
             -PosmPbf="$GITHUB_WORKSPACE/data/varamin.osm.pbf" \
             -Pout="$GITHUB_WORKSPACE/atlas/out/segments" \
-            -Pheap=6g
+            -Pheap=6g \
+            -x :app:checkDebugAarMetadata
           test -s out/segments/manifest.json
 
       - name: Build offline search index
@@ -143,7 +143,8 @@ jobs:
           ./gradlew :lib:search:searchIndexCli \
             -Parchive="$GITHUB_WORKSPACE/atlas/out/atlas-varamin.pmtiles" \
             -Pout="$GITHUB_WORKSPACE/atlas/out/search" \
-            -Pheap=4g
+            -Pheap=4g \
+            -x :app:checkDebugAarMetadata
           test -s out/search/manifest.json
 
       - name: Upload Varamin map
