@@ -30,7 +30,7 @@ public class FloatingButtonsService extends Service {
         super.onCreate();
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         createButton(0, "١", 24, 220);
-        createButton(1, "٢", 24, 310);
+        createButton(1, "٢", 24, 330);
     }
 
     private void createButton(int index, String label, int x, int y) {
@@ -42,8 +42,10 @@ public class FloatingButtonsService extends Service {
         b.setGravity(Gravity.CENTER);
         b.setElevation(10f);
         b.setBackground(background(0xFF616A75));
+        int size = index == 0 ? 88 : 54;
+        int width = index == 0 ? size : 180;
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
-                dp(index == 1 ? 180 : 112), dp(54), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                dp(width), dp(size), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
@@ -89,8 +91,6 @@ public class FloatingButtonsService extends Service {
             int taps = tapCount[i];
             tapCount[i] = 0;
             pendingTap[i] = null;
-
-            // While locked: three taps unlock. While unlocked: two taps lock.
             if (locked[i] && taps >= 3) {
                 setLocked(i, false);
             } else if (!locked[i] && taps >= 2) {
@@ -99,7 +99,6 @@ public class FloatingButtonsService extends Service {
         };
         handler.postDelayed(pendingTap[i], 550);
     }
-
 
     private void setLocked(int i, boolean value) {
         locked[i] = value;
