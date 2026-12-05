@@ -1,1 +1,2 @@
 Persian resource translations and forced Persian RTL locale are integrated by .github/workflows/varamin-data.yml.
+Route diagnostic patch regex corrected; rebuild requested.
