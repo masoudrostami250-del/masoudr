@@ -5,6 +5,8 @@ on:
   push:
     branches: [varamin-offline-navigation]
     paths:
+      - ".github/workflows/varamin-data.yml"
+      - "varamin-navigation/patch-atlas-profile.py"
       - "varamin-navigation/map-source/**"
   workflow_dispatch:
 
@@ -104,6 +106,7 @@ jobs:
           mkdir -p data/sources out/profile
           cp ../data/varamin.osm.pbf data/sources/varamin.osm.pbf
           wget -q https://github.com/onthegomap/planetiler/releases/download/v0.10.2/planetiler.jar -O planetiler.jar
+          python3 ../varamin-navigation/patch-atlas-profile.py
           javac -proc:none -sourcepath '' -cp planetiler.jar -d out/profile .github/planetiler/AtlasProfile.java .github/planetiler/AtlasProfileTest.java
           java -cp planetiler.jar:out/profile AtlasProfileTest
           java -Xmx8g -cp planetiler.jar:out/profile AtlasProfile \
