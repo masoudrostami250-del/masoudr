@@ -5,8 +5,7 @@ on:
   push:
     branches: [varamin-offline-navigation]
     paths:
-      - "varamin-navigation/VaraminOfflineSeed.kt"
-      - "varamin-navigation/values-fa/**"
+      - "varamin-navigation/map-source/**"
   workflow_dispatch:
 
 permissions:
