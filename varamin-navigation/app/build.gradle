@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'ir.varamin.navigator'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'ir.varamin.navigator'
+        minSdk 28
+        targetSdk 28
+        versionCode 1
+        versionName '0.1-alpha'
+    }
+}
