@@ -1,64 +1,98 @@
 package com.danemadsen.atlas.nav
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Best-effort platform TTS. An unavailable or restricted TTS engine must
- * never prevent navigation from starting; the navigation banner remains
- * available when speech cannot be initialized.
+ * Uses the separately installed, patched AvaCore Persian engine.
+ * TTS failure is non-fatal: the on-screen turn banner remains available.
  */
 class TtsSpeaker(context: Context) {
-    private val ready = AtomicBoolean(false)
-    @Volatile var muted: Boolean = false
-
-    private val tts: TextToSpeech? = try {
-        TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                ready.set(true)
-                android.util.Log.i("TtsSpeaker", "TTS engine initialized")
-            } else {
-                android.util.Log.w(
-                    "TtsSpeaker",
-                    "TTS initialization failed (status=$status); continuing without voice guidance",
-                )
-            }
-        }
-    } catch (security: SecurityException) {
-        android.util.Log.w(
-            "TtsSpeaker",
-            "TTS service binding was denied; continuing without voice guidance",
-            security,
-        )
-        null
-    } catch (failure: RuntimeException) {
-        android.util.Log.w(
-            "TtsSpeaker",
-            "TTS engine is unavailable; continuing without voice guidance",
-            failure,
-        )
-        null
+    companion object {
+        private const val ENGINE_PACKAGE = "com.github.opscalehub.avacore.debug"
+        private const val TAG = "TtsSpeaker"
     }
 
-    val available: Boolean get() = ready.get() && tts != null
+    private val ready = AtomicBoolean(false)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var tts: TextToSpeech? = null
+
+    @Volatile
+    var muted: Boolean = false
+
+    init {
+        try {
+            val instance = TextToSpeech(
+                context.applicationContext,
+                { status ->
+                    // Queue this after the constructor assigns tts. Android normally
+                    // calls back asynchronously, but this also covers fast OEM engines.
+                    mainHandler.post {
+                        val engine = tts ?: return@post
+                        if (status != TextToSpeech.SUCCESS) {
+                            android.util.Log.w(TAG, "AvaCore init failed (status=$status)")
+                            return@post
+                        }
+
+                        val languageStatus = runCatching {
+                            engine.setLanguage(Locale("fa", "IR"))
+                        }.getOrElse {
+                            android.util.Log.w(TAG, "Could not select Persian voice", it)
+                            TextToSpeech.LANG_NOT_SUPPORTED
+                        }
+
+                        if (languageStatus < TextToSpeech.LANG_AVAILABLE) {
+                            android.util.Log.w(
+                                TAG,
+                                "AvaCore does not report Persian language support (status=$languageStatus)",
+                            )
+                            return@post
+                        }
+
+                        runCatching { engine.setSpeechRate(0.96f) }
+                        runCatching { engine.setPitch(1.0f) }
+                        ready.set(true)
+                        android.util.Log.i(TAG, "Patched AvaCore Persian voice is ready")
+                    }
+                },
+                ENGINE_PACKAGE,
+            )
+            tts = instance
+        } catch (security: SecurityException) {
+            android.util.Log.w(TAG, "AvaCore service binding was denied; navigation continues silently", security)
+            tts = null
+        } catch (failure: RuntimeException) {
+            android.util.Log.w(TAG, "AvaCore engine is unavailable; navigation continues silently", failure)
+            tts = null
+        }
+    }
+
+    val available: Boolean
+        get() = ready.get() && tts != null
 
     fun speak(text: String) {
         if (muted || !ready.get()) return
         val engine = tts ?: return
-        runCatching { engine.setSpeechRate(1.0f) }
+        val utteranceId = "atlas-nav-${announceSeq++}"
         runCatching {
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "atlas-nav-$announceSeq")
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         }.onFailure {
-            android.util.Log.w("TtsSpeaker", "TTS speak failed; navigation continues", it)
+            android.util.Log.w(TAG, "Persian navigation announcement failed", it)
         }
-        announceSeq++
     }
 
     fun shutdown() {
         ready.set(false)
-        runCatching { tts?.stop() }
-        runCatching { tts?.shutdown() }
+        val engine = tts
+        tts = null
+        runCatching { engine?.stop() }
+        runCatching { engine?.shutdown() }
     }
 
     private var announceSeq = 0
