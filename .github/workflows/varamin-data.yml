@@ -213,7 +213,7 @@ jobs:
               super.attachBaseContext(newBase.createConfigurationContext(config))
           }
 
-"""
+          """
           if "override fun attachBaseContext(newBase: Context)" not in a:
               a = a.replace("class AtlasActivity : ComponentActivity() {\n", "class AtlasActivity : ComponentActivity() {\n" + locale_hook)
           activity.write_text(a)
