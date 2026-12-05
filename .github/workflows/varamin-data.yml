@@ -173,3 +173,39 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 14
+
+      - name: Bundle Varamin data into Atlas app
+        run: |
+          sudo apt-get install -y zip
+          mkdir -p atlas/app/src/main/assets/varamin
+          cp atlas/out/atlas-varamin.pmtiles atlas/app/src/main/assets/varamin/map.pmtiles
+          (cd atlas/out/segments && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/routing-data.zip" ./*)
+          (cd atlas/out/search && zip -q -0 "$GITHUB_WORKSPACE/atlas/app/src/main/assets/varamin/search-data.zip" ./*)
+          (cd atlas/app/src/main/assets/varamin && zip -q -0 routing.zip routing-data.zip && zip -q -0 search.zip search-data.zip)
+          cp varamin-navigation/VaraminOfflineSeed.kt atlas/app/src/main/kotlin/com/danemadsen/atlas/VaraminOfflineSeed.kt
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-application.kt")
+          s = p.read_text()
+          needle = "        MapLibre.setConnected(true)\n"
+          if "VaraminOfflineSeed.install(this)" not in s:
+              assert needle in s, "AtlasApplication insertion point not found"
+              s = s.replace(needle, needle + "        VaraminOfflineSeed.install(this)\n")
+          p.write_text(s)
+          PY
+          ls -lh atlas/app/src/main/assets/varamin
+
+      - name: Build Varamin offline navigation APK
+        working-directory: atlas
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug -x :app:checkDebugAarMetadata
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload Varamin offline navigation APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Varamin-offline-navigation-APK
+          path: atlas/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
