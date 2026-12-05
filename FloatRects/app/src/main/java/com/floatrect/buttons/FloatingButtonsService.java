@@ -22,7 +22,7 @@ public class FloatingButtonsService extends Service {
     private final boolean[] moved = new boolean[2];
     private final float[] downRawX = new float[2], downRawY = new float[2];
     private final int[] startX = new int[2], startY = new int[2];
-    private final long[] lastTap = new long[2];
+    private final int[] tapCount = new int[2];
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable[] pendingTap = new Runnable[2];
 
@@ -43,7 +43,7 @@ public class FloatingButtonsService extends Service {
         b.setElevation(10f);
         b.setBackground(background(0xFF616A75));
         WindowManager.LayoutParams p = new WindowManager.LayoutParams(
-                dp(112), dp(54), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                dp(index == 1 ? 180 : 112), dp(54), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
@@ -83,51 +83,20 @@ public class FloatingButtonsService extends Service {
     }
 
     private void handleTap(int i) {
-        long now = System.currentTimeMillis();
-        if (lastTap[i] != 0 && now - lastTap[i] <= 320) {
-            if (pendingTap[i] != null) handler.removeCallbacks(pendingTap[i]);
-            pendingTap[i] = null;
-            lastTap[i] = 0;
-            setLocked(i, true);
-            return;
-        }
-        lastTap[i] = now;
+        tapCount[i]++;
+        if (pendingTap[i] != null) handler.removeCallbacks(pendingTap[i]);
         pendingTap[i] = () -> {
-            if (locked[i]) setLocked(i, false);
+            int taps = tapCount[i];
+            tapCount[i] = 0;
             pendingTap[i] = null;
-            lastTap[i] = 0;
+
+            // While locked: three taps unlock. While unlocked: two taps lock.
+            if (locked[i] && taps >= 3) {
+                setLocked(i, false);
+            } else if (!locked[i] && taps >= 2) {
+                setLocked(i, true);
+            }
         };
-        handler.postDelayed(pendingTap[i], 320);
+        handler.postDelayed(pendingTap[i], 550);
     }
 
-    private void setLocked(int i, boolean value) {
-        locked[i] = value;
-        buttons[i].setBackground(background(value ? 0xFF616A75 : 0xFF1677D2));
-        buttons[i].setText(value ? (i == 0 ? "١ 🔒" : "٢ 🔒") : (i == 0 ? "١" : "٢"));
-    }
-
-    private GradientDrawable background(int color) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(dp(9));
-        d.setStroke(dp(1), 0x55FFFFFF);
-        return d;
-    }
-
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
-
-    @Override public int onStartCommand(Intent intent, int flags, int startId) {
-        return START_STICKY;
-    }
-
-    @Override public void onDestroy() {
-        for (TextView b : buttons) if (b != null) {
-            try { wm.removeView(b); } catch (Exception ignored) {}
-        }
-        super.onDestroy();
-    }
-
-    @Override public IBinder onBind(Intent intent) { return null; }
-}
