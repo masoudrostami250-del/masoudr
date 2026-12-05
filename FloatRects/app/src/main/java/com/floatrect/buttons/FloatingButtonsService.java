@@ -100,3 +100,35 @@ public class FloatingButtonsService extends Service {
         handler.postDelayed(pendingTap[i], 550);
     }
 
+
+    private void setLocked(int i, boolean value) {
+        locked[i] = value;
+        buttons[i].setBackground(background(value ? 0xFF616A75 : 0xFF1677D2));
+        buttons[i].setText(value ? (i == 0 ? "١ 🔒" : "٢ 🔒") : (i == 0 ? "١" : "٢"));
+    }
+
+    private GradientDrawable background(int color) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(dp(9));
+        d.setStroke(dp(1), 0x55FFFFFF);
+        return d;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        return START_STICKY;
+    }
+
+    @Override public void onDestroy() {
+        for (TextView b : buttons) if (b != null) {
+            try { wm.removeView(b); } catch (Exception ignored) {}
+        }
+        super.onDestroy();
+    }
+
+    @Override public IBinder onBind(Intent intent) { return null; }
+}
