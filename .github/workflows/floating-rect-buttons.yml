@@ -1,4 +1,4 @@
-name: Build Floating Rectangle Buttons APK
+name: Build Floating Rectangle Buttons APK # rebuild after button interaction update
 
 on:
   workflow_dispatch:
