@@ -61,6 +61,7 @@ jobs:
           console.log('Boundary geometry:', feature.geometry.type);
           EOF
           node convert.js
+
       - name: Extract Varamin city OSM data
         run: |
           osmium extract data/iran.osm.pbf \
@@ -99,13 +100,12 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: 'platform-tools'
 
       - name: Install SDK packages
         run: |
           yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "platforms;android-37" "build-tools;36.0.0" >/dev/null
+          sdkmanager --channel=3 "platforms;android-37" "build-tools;36.0.0" "platform-tools" >/dev/null
+          sdkmanager --list_installed
 
       - name: Build precomputed routing data
         working-directory: atlas
