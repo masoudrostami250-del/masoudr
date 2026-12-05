@@ -4,20 +4,26 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
-import java.util.Locale
+import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Uses the separately installed, patched AvaCore Persian engine.
- * TTS failure is non-fatal: the on-screen turn banner remains available.
+ * Connects Atlas directly to the installed AvaCore offline Persian engine.
+ * Selects AvaCore's registered Persian voice by its exact engine voice name.
  */
 class TtsSpeaker(context: Context) {
     companion object {
         private const val ENGINE_PACKAGE = "com.github.opscalehub.avacore.debug"
+        private const val PERSIAN_VOICE = "fa-ir-ava-goftari"
         private const val TAG = "TtsSpeaker"
     }
 
     private val ready = AtomicBoolean(false)
+    private val pendingText = AtomicReference<String?>(null)
+    private val sequence = AtomicLong(0L)
     private val mainHandler = Handler(Looper.getMainLooper())
 
     @Volatile
@@ -31,44 +37,71 @@ class TtsSpeaker(context: Context) {
             val instance = TextToSpeech(
                 context.applicationContext,
                 { status ->
-                    // Queue this after the constructor assigns tts. Android normally
-                    // calls back asynchronously, but this also covers fast OEM engines.
                     mainHandler.post {
                         val engine = tts ?: return@post
                         if (status != TextToSpeech.SUCCESS) {
-                            android.util.Log.w(TAG, "AvaCore init failed (status=$status)")
+                            Log.e(TAG, "AvaCore TTS initialization failed (status=$status)")
                             return@post
                         }
 
-                        val languageStatus = runCatching {
-                            engine.setLanguage(Locale("fa", "IR"))
-                        }.getOrElse {
-                            android.util.Log.w(TAG, "Could not select Persian voice", it)
-                            TextToSpeech.LANG_NOT_SUPPORTED
+                        val voice = runCatching {
+                            engine.voices?.firstOrNull { it.name == PERSIAN_VOICE }
+                        }.getOrNull()
+                        if (voice == null) {
+                            Log.e(TAG, "AvaCore did not expose Persian voice $PERSIAN_VOICE")
+                            return@post
                         }
 
-                        if (languageStatus < TextToSpeech.LANG_AVAILABLE) {
-                            android.util.Log.w(
+                        val voiceStatus = runCatching { engine.setVoice(voice) }
+                            .getOrElse {
+                                Log.e(TAG, "Could not select AvaCore Persian voice", it)
+                                TextToSpeech.ERROR
+                            }
+                        val activeVoice = runCatching { engine.voice?.name }.getOrNull()
+                        if (voiceStatus != TextToSpeech.SUCCESS || activeVoice != PERSIAN_VOICE) {
+                            Log.e(
                                 TAG,
-                                "AvaCore does not report Persian language support (status=$languageStatus)",
+                                "AvaCore setVoice failed (status=$voiceStatus, active=$activeVoice)",
                             )
                             return@post
                         }
 
                         runCatching { engine.setSpeechRate(0.96f) }
                         runCatching { engine.setPitch(1.0f) }
+                        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                            override fun onStart(utteranceId: String?) {
+                                Log.d(TAG, "Persian announcement started: $utteranceId")
+                            }
+
+                            override fun onDone(utteranceId: String?) {
+                                Log.d(TAG, "Persian announcement completed: $utteranceId")
+                            }
+
+                            @Deprecated("Deprecated in Java")
+                            override fun onError(utteranceId: String?) {
+                                Log.e(TAG, "Persian announcement failed: $utteranceId")
+                            }
+
+                            override fun onError(utteranceId: String?, errorCode: Int) {
+                                Log.e(TAG, "Persian announcement failed: $utteranceId (code=$errorCode)")
+                            }
+                        })
+
                         ready.set(true)
-                        android.util.Log.i(TAG, "Patched AvaCore Persian voice is ready")
+                        Log.i(TAG, "AvaCore Persian voice $PERSIAN_VOICE is ready")
+                        pendingText.getAndSet(null)?.let { pending ->
+                            if (!muted) speakReady(engine, pending)
+                        }
                     }
                 },
                 ENGINE_PACKAGE,
             )
             tts = instance
         } catch (security: SecurityException) {
-            android.util.Log.w(TAG, "AvaCore service binding was denied; navigation continues silently", security)
+            Log.e(TAG, "AvaCore TTS service binding was denied", security)
             tts = null
         } catch (failure: RuntimeException) {
-            android.util.Log.w(TAG, "AvaCore engine is unavailable; navigation continues silently", failure)
+            Log.e(TAG, "AvaCore TTS engine is unavailable", failure)
             tts = null
         }
     }
@@ -77,23 +110,36 @@ class TtsSpeaker(context: Context) {
         get() = ready.get() && tts != null
 
     fun speak(text: String) {
-        if (muted || !ready.get()) return
+        if (muted || text.isBlank()) return
         val engine = tts ?: return
-        val utteranceId = "atlas-nav-${announceSeq++}"
-        runCatching {
+        if (!ready.get()) {
+            pendingText.set(text)
+            return
+        }
+        mainHandler.post {
+            if (!muted && ready.get() && tts === engine) speakReady(engine, text)
+        }
+    }
+
+    private fun speakReady(engine: TextToSpeech, text: String) {
+        val utteranceId = "atlas-nav-${sequence.incrementAndGet()}"
+        val status = runCatching {
             engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
-        }.onFailure {
-            android.util.Log.w(TAG, "Persian navigation announcement failed", it)
+        }.getOrElse {
+            Log.e(TAG, "AvaCore speak() threw an exception", it)
+            TextToSpeech.ERROR
+        }
+        if (status != TextToSpeech.SUCCESS) {
+            Log.e(TAG, "AvaCore speak() returned error=$status for $utteranceId")
         }
     }
 
     fun shutdown() {
         ready.set(false)
+        pendingText.set(null)
         val engine = tts
         tts = null
         runCatching { engine?.stop() }
         runCatching { engine?.shutdown() }
     }
-
-    private var announceSeq = 0
 }
