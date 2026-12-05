@@ -1,0 +1,24 @@
+name: Build Varamin Offline Navigation
+on:
+  push:
+    branches: [varamin-offline-navigation]
+    paths:
+      - 'varamin-navigation/**'
+      - '.github/workflows/varamin-navigation.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Build isolated Varamin app
+        run: gradle -p varamin-navigation assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Varamin-navigation-alpha
+          path: varamin-navigation/app/build/outputs/apk/debug/app-debug.apk
