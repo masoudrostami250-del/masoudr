@@ -1,0 +1,14 @@
+plugins {
+    id 'com.android.application'
+}
+android {
+    namespace 'com.floatrect.buttons'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'com.floatrect.buttons'
+        minSdk 28
+        targetSdk 28
+        versionCode 1
+        versionName '1.0'
+    }
+}
