@@ -1,0 +1,20 @@
+<resources>
+    <string name="nav_destination_left">مقصد شما در جلو و سمت چپ است.</string><string name="nav_destination_right">مقصد شما در جلو و سمت راست است.</string>
+    <string name="nav_continue_destination">به مسیر خود تا مقصد ادامه دهید</string><string name="nav_edit_stops">ویرایش توقف‌ها</string>
+    <string name="nav_edit_explanation">توقف‌های باقی‌مانده را اضافه، حذف یا مرتب کنید. آخرین مکان مقصد شماست.</string>
+    <string name="nav_edit_calculating">در حال محاسبه مسیر جدید؛ راهنمایی مسیر ادامه دارد.</string><string name="nav_apply_stops">اعمال توقف‌ها</string>
+    <string name="nav_edit_changed">مسیر یا توقف‌های انجام‌شده تغییر کرده‌اند. برای ویرایش سفر فعلی، این بخش را ببندید و دوباره باز کنید.</string>
+    <string name="nav_edit_failed">به‌روزرسانی مسیر ممکن نشد. GPS و پوشش نقشه آفلاین را بررسی و دوباره تلاش کنید.</string>
+    <string name="nav_edit_needs_fix">برای به‌روزرسانی توقف‌ها منتظر دریافت موقعیت GPS بمانید.</string>
+    <string name="nav_estimated">موقعیت تخمینی</string><string name="nav_lost">GPS قطع شد · آخرین موقعیت ثبت‌شده</string>
+    <string name="nav_reroute_failed">محاسبه دوباره ممکن نشد؛ مسیر قبلی در دسترس است.</string><string name="nav_retry">تلاش دوباره برای مسیر</string>
+    <string name="nav_waiting">در انتظار دریافت موقعیت GPS…</string><string name="nav_recalculating">در حال محاسبه دوباره مسیر…</string>
+    <string name="nav_no_voice">راهنمای صوتی در دسترس نیست؛ به راهنمای روی صفحه توجه کنید.</string><string name="nav_mute">بی‌صدا</string><string name="nav_unmute">فعال‌کردن صدا</string>
+    <string name="nav_stop">پایان</string><string name="nav_arrived">به مقصد رسیدید</string><string name="nav_turn_straight">مستقیم ادامه دهید</string>
+    <string name="nav_turn_left">به چپ بپیچید</string><string name="nav_turn_slight_left">کمی به چپ بپیچید</string><string name="nav_turn_sharp_left">به‌شدت به چپ بپیچید</string>
+    <string name="nav_turn_right">به راست بپیچید</string><string name="nav_turn_slight_right">کمی به راست بپیچید</string><string name="nav_turn_sharp_right">به‌شدت به راست بپیچید</string>
+    <string name="nav_turn_keep_left">سمت چپ را ادامه دهید</string><string name="nav_turn_keep_right">سمت راست را ادامه دهید</string><string name="nav_turn_u_turn">دور بزنید</string>
+    <string name="nav_turn_roundabout">وارد میدان شوید و از خروجی مناسب خارج شوید</string><string name="nav_turn_roundabout_left">وارد میدان شوید و از خروجی سمت چپ خارج شوید</string>
+    <string name="nav_turn_roundabout_exit">از خروجی شماره %1$d میدان خارج شوید</string><string name="nav_turn_exit_left">از خروجی سمت چپ خارج شوید</string><string name="nav_turn_exit_right">از خروجی سمت راست خارج شوید</string>
+    <string name="nav_turn_arrive">به مقصد برسید</string><string name="nav_turn_onto_street">%1$s به %2$s</string>
+</resources>
