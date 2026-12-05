@@ -190,6 +190,11 @@ jobs:
           from pathlib import Path
           p = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-application.kt")
           s = p.read_text()
+          crash_install_hook = "        VaraminOfflineSeed.installCrashHandler(this)\n"
+          app_anchor = "        super.onCreate()\n"
+          if crash_install_hook.strip() not in s:
+              assert app_anchor in s, "AtlasApplication crash-handler insertion point not found"
+              s = s.replace(app_anchor, app_anchor + crash_install_hook, 1)
           needle = "        MapLibre.setConnected(true)\n"
           if "VaraminOfflineSeed.install(this)" not in s:
               assert needle in s, "AtlasApplication insertion point not found"
@@ -197,6 +202,11 @@ jobs:
           p.write_text(s)
           activity = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/atlas-activity.kt")
           a = activity.read_text()
+          crash_show_hook = "        VaraminOfflineSeed.showLastCrash(this)\n"
+          activity_anchor = "        super.onCreate(savedInstanceState)\n"
+          if crash_show_hook.strip() not in a:
+              assert activity_anchor in a, "AtlasActivity crash-report insertion point not found"
+              a = a.replace(activity_anchor, activity_anchor + crash_show_hook, 1)
           hook = "        VaraminOfflineSeed.showStartupError(this)\n"
           anchor = "        enableEdgeToEdge()\n"
           if hook.strip() not in a:
