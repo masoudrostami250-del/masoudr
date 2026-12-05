@@ -217,25 +217,20 @@ jobs:
           if "override fun attachBaseContext(newBase: Context)" not in a:
               a = a.replace("class AtlasActivity : ComponentActivity() {\n", "class AtlasActivity : ComponentActivity() {\n" + locale_hook)
           activity.write_text(a)
-          # Convert Java/Kotlin routing failures (including LinkageError) into a visible diagnostic instead of process termination.
+          # Convert route failures into a visible diagnostic and preserve the stack trace in logcat.
           route_file = Path("atlas/app/src/main/kotlin/com/danemadsen/atlas/ui/atlas-state-machine.kt")
           route_src = route_file.read_text()
-          old_catch = """            } catch (e: Exception) {
-                  currentCoroutineContext().ensureActive()
-                  failRoute(e.message ?: "Route failed")
-              }
-          """
-          new_catch = """            } catch (t: Throwable) {
-                  android.util.Log.e("VaraminRoute", "Route request failed", t)
-                  currentCoroutineContext().ensureActive()
-                  failRoute("خطای مسیریابی: ${t.javaClass.simpleName} - ${t.message ?: "بدون توضیح"}")
-              }
-          """
-          if "Log.e(\\\"VaraminRoute\\\"" not in route_src:
-              if old_catch not in route_src:
-                  raise SystemExit("Could not find route exception handler; refusing unsafe patch")
-              route_src = route_src.replace(old_catch, new_catch, 1)
-              route_file.write_text(route_src)
+          import re
+          pattern = r'\\} catch \\(e: Exception\\) \\{\\s*currentCoroutineContext\\(\\)\\.ensureActive\\(\\)\\s*failRoute\\(e\\.message \\?: "Route failed"\\)\\s*\\}'
+          replacement = '''} catch (t: Throwable) {
+                      android.util.Log.e("VaraminRoute", "Route request failed", t)
+                      currentCoroutineContext().ensureActive()
+                      failRoute("خطای مسیریابی: ${t.javaClass.simpleName} - ${t.message ?: "بدون توضیح"}")
+                  }'''
+          route_src, count = re.subn(pattern, lambda _: replacement, route_src, count=1)
+          if count != 1:
+              raise SystemExit("Could not safely patch route exception handler")
+          route_file.write_text(route_src)
           PY
           ls -lh atlas/app/src/main/assets/varamin
 
