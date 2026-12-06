@@ -64,8 +64,8 @@ once(
     "navigation state reset",
 )
 once(
-    "                navState = nav_state,\n",
-    "                navState = nav_state,\n"
+    "                routeState = route_state,\n                navState = nav_state,\n",
+    "                routeState = route_state,\n                navState = nav_state,\n"
     "                showFullRoute = show_full_route,\n",
     "AtlasMap full-route argument",
 )
