@@ -10,6 +10,7 @@ on:
       - "varamin-navigation/location-tracker.kt"
       - "varamin-navigation/voice-hint-text.kt"
       - "varamin-navigation/patch-map-style.py"
+      - "varamin-navigation/patch-neshan-button.py"
       - "varamin-navigation/values-fa/**"
       - "varamin-navigation/PERSIAN_LOCALIZATION_TRIGGER.txt"
   workflow_dispatch:
@@ -199,6 +200,7 @@ jobs:
           PY
 
           python3 varamin-navigation/patch-map-style.py
+          python3 varamin-navigation/patch-neshan-button.py
 
           ls -lh atlas/app/src/main/assets/varamin
 
