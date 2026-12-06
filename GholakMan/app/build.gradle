@@ -1,0 +1,7 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'ir.gholakman.app'
+    compileSdk 35
+    defaultConfig { applicationId 'ir.gholakman.app'; minSdk 23; targetSdk 28; versionCode 1; versionName '1.0' }
+}
