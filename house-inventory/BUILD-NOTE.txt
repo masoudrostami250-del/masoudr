@@ -1,0 +1,1 @@
+Offline Persian household inventory app. Build via .github/workflows/house-inventory.yml.
