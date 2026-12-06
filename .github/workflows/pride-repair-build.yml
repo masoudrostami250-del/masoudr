@@ -24,10 +24,11 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - name: Decode source archive
+      - name: Reassemble project archive
         run: |
           mkdir -p /tmp/pride-project
-          cat pride-build/part-*.b64 | base64 --decode > /tmp/pride-project.zip
+          cat pride-build/chunk-*.b64 | base64 --decode > /tmp/pride-project.zip
+          unzip -t /tmp/pride-project.zip
           unzip -q /tmp/pride-project.zip -d /tmp/pride-project
       - name: Install Android SDK packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
