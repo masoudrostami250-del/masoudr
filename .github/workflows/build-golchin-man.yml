@@ -1,0 +1,41 @@
+name: Build Golchin Man APK
+
+on:
+  push:
+    branches:
+      - golchin-man-offline-player-v1
+    paths:
+      - 'GolchinMan/**'
+      - '.github/workflows/build-golchin-man.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: GolchinMan
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android platform
+        run: sdkmanager 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build debug APK
+        run: gradle assembleDebug
+      - name: Collect APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GolchinMan-APK
+          path: GolchinMan/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
