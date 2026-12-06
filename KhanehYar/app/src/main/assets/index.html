@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#115d54"><title>خانه‌یار</title>
+<style>
+:root{--green:#167568;--dark:#20312e;--muted:#6d7c78;--bg:#f5f7f6;--line:#e1e9e6;--red:#b5463e;--amber:#ae761e;--ok:#378056}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--dark);font-family:Tahoma,Arial,sans-serif;font-size:14px}.head{background:#115d54;color:#fff;padding:19px 18px 17px}.head h1{font-size:23px;margin:0 0 7px}.head p{font-size:12px;color:#d9eeea;margin:0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 12px 6px}.stat{background:white;border:1px solid var(--line);border-radius:13px;text-align:center;padding:10px 3px}.stat b{display:block;font-size:20px;margin-bottom:4px}.stat span{font-size:11px;color:var(--muted)}.tabs{display:flex;gap:7px;padding:5px 12px 9px}.tab{flex:1;border:1px solid var(--line);background:#fff;color:var(--dark);border-radius:11px;padding:12px 3px;font-weight:bold;font-size:12px}.tab.active{background:var(--green);border-color:var(--green);color:white}main{padding:7px 13px 28px}.intro{margin:4px 2px 12px}.intro h2{font-size:18px;margin:0 0 5px}.intro p{font-size:12px;color:var(--muted);margin:0;line-height:1.8}.category{font-size:15px;color:var(--green);font-weight:bold;margin:16px 3px 8px;display:flex;justify-content:space-between;align-items:center}.category small{font-weight:normal;color:var(--muted);font-size:11px}.item{background:white;border:1px solid var(--line);border-radius:13px;padding:12px;margin-bottom:7px}.itemtop{display:flex;justify-content:space-between;align-items:center;gap:8px}.itemname{font-weight:bold;font-size:14px}.pill{font-size:10px;padding:5px 8px;border-radius:20px;white-space:nowrap}.pill.low{background:#fae8e6;color:var(--red)}.pill.unknown{background:#fff1d8;color:var(--amber)}.pill.good{background:#e5f3eb;color:var(--ok)}.detail{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.8}.note{font-size:11px;color:var(--amber);margin-top:4px;line-height:1.8}.deficit{font-size:12px;font-weight:bold;color:var(--red);margin-top:5px}.actions{display:flex;gap:7px;margin-top:9px}.btn{border:0;border-radius:9px;padding:10px 12px;font-weight:bold;font-size:11px}.edit{background:#e8f4f1;color:var(--green)}.buy{background:var(--green);color:white}.add{width:100%;border:1px dashed #9bbfb6;border-radius:10px;padding:12px;background:#edf6f3;color:var(--green);font-weight:bold;margin:2px 0 12px;font-size:12px}.summaryrow{display:flex;justify-content:space-between;background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;margin-bottom:8px}.summaryrow b{font-size:17px}.callout{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;line-height:2;font-size:12px;margin-top:13px}.reset{background:white;border:1px solid #e6c6c3;color:var(--red);border-radius:10px;width:100%;padding:12px;margin-top:14px;font-weight:bold}button{font-family:inherit;cursor:pointer}footer{font-size:10px;color:#87938f;text-align:center;padding:0 16px 18px}
+</style></head>
+<body>
+<header class="head"><h1>خانه‌یار</h1><p>مدیریت موجودی و خرید خانه · خانواده ۶ نفره · آفلاین</p></header>
+<section class="stats" id="stats"></section>
+<nav class="tabs"><button class="tab active" data-page="stock">موجودی خانه</button><button class="tab" data-page="shop">فهرست خرید</button><button class="tab" data-page="summary">خلاصه</button></nav>
+<main id="main"></main><footer>اطلاعات فقط روی همین گوشی ذخیره می‌شود.</footer>
+<script>
+const groups=['غلات و حبوبات','میوه و سبزیجات','گوشت و لبنیات','صبحانه و خوراکی','مواد پخت‌وپز و ادویه','بهداشتی و نظافت'];
+const seed=[
+['برنج',groups[0],15,'کیلوگرم',-1,'برنج در خانه موجود است؛ مقدار دقیق فعلی را وارد کن'],['نخود',groups[0],1,'کیلوگرم',0],['لوبیا قرمز',groups[0],1,'کیلوگرم',-1,'موجودی کم است؛ مقدار دقیق فعلی را وارد کن'],['عدس',groups[0],1,'کیلوگرم',0],['لپه',groups[0],1,'کیلوگرم',0],['ماکارونی',groups[0],3,'کیلوگرم',0],['سویا',groups[0],1,'کیلوگرم',0],
+['سیب‌زمینی',groups[1],8,'کیلوگرم',0],['گوجه‌فرنگی',groups[1],4,'کیلوگرم',0],['پیاز',groups[1],4,'کیلوگرم',0],['خیار',groups[1],3,'کیلوگرم',0],
+['گوشت',groups[2],2,'کیلوگرم',0],['گوشت چرخ‌کرده',groups[2],2,'کیلوگرم',0],['مرغ',groups[2],5,'کیلوگرم',0],['کالباس',groups[2],1,'کیلوگرم',0],['ماست',groups[2],4,'کیلوگرم',0],['پنیر',groups[2],2,'کیلوگرم',0],['دوغ',groups[2],6,'لیتر',0],['شیر',groups[2],30,'لیتر',0],['تخم‌مرغ',groups[2],60,'عدد',0],['خامه صبحانه',groups[2],4,'بسته',0],
+['بادام',groups[3],500,'گرم',0],['چای',groups[3],700,'گرم',0],['قند',groups[3],2,'کیلوگرم',0],['شکر',groups[3],1.5,'کیلوگرم',0],['بیسکویت ساقه‌طلایی',groups[3],4,'بسته',0],['بیسکویت چایی',groups[3],4,'بسته',0],['مربا',groups[3],2,'شیشه',0],['عسل',groups[3],500,'گرم',0],['حلوا ارده',groups[3],1,'کیلوگرم',0],['پودر کاکائو',groups[3],500,'گرم',0],['نوشابه',groups[3],6,'بطری ۱٫۵ لیتری',0],
+['روغن جامد',groups[4],2,'کیلوگرم',0],['سس قرمز',groups[4],1,'کیلوگرم',0],['رب گوجه‌فرنگی',groups[4],2,'قوطی ۷۰۰ گرمی',0],['نمک',groups[4],1,'کیلوگرم',0],['زردچوبه',groups[4],100,'گرم',0],['فلفل سیاه',groups[4],50,'گرم',0],['بیکینگ‌پودر',groups[4],2,'بسته',0],['وانیل',groups[4],2,'بسته کوچک',0],['پودر سوپ جو آماده',groups[4],4,'بسته',0],
+['شامپو پرژک',groups[5],2,'بطری ۴۰۰ میلی‌لیتری',0],['نرم‌کننده بدن',groups[5],1,'بطری ۴۰۰ میلی‌لیتری',0],['خمیردندان',groups[5],3,'عدد',0],['ژیلت',groups[5],6,'عدد',0],['مایع ظرفشویی',groups[5],2,'لیتر',0],['تاید دستی',groups[5],2,'کیلوگرم',0],['تاید ماشینی',groups[5],3,'کیلوگرم',0],['سفیدکننده',groups[5],2,'لیتر',0],['جرم‌گیر',groups[5],2,'بطری',0],['دستمال کاغذی',groups[5],6,'بسته',0],['کیسه فریزر',groups[5],2,'بسته',0],['کیسه زباله',groups[5],2,'رول',0]
+].map((x,i)=>({id:i+1,name:x[0],group:x[1],target:x[2],unit:x[3],current:x[4],note:x[5]||'',price:0}));
+let data;try{data=JSON.parse(localStorage.getItem('khanehyar-items')||'null')}catch(e){}if(!Array.isArray(data))data=seed;
+let page='stock';const nf=new Intl.NumberFormat('fa-IR',{maximumFractionDigits:2});const fmt=n=>nf.format(n);
+function save(){localStorage.setItem('khanehyar-items',JSON.stringify(data))}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){const unknown=data.filter(x=>x.current<0).length,low=data.filter(x=>x.current>=0&&x.current<x.target).length,ok=data.filter(x=>x.current>=x.target).length;
+document.getElementById('stats').innerHTML=`<div class="stat"><b>${fmt(data.length)}</b><span>تعداد کالا</span></div><div class="stat"><b style="color:var(--red)">${fmt(low)}</b><span>کمبود موجودی</span></div><div class="stat"><b style="color:var(--amber)">${fmt(unknown)}</b><span>نیازمند ثبت</span></div>`;
+document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
+const main=document.getElementById('main');let html='';
+if(page==='stock')html+='<div class="intro"><h2>موجودی فعلی خانه</h2><p>روی «ویرایش موجودی» بزن و مقدار واقعی هر کالا را ثبت کن.</p></div>';
+if(page==='shop')html+='<div class="intro"><h2>فهرست خرید ماهانه</h2><p>کسری هر کالا بر اساس حداقل موجودی پیشنهادی برای ۶ نفر محاسبه می‌شود.</p></div>';
+if(page==='summary'){
+ html+='<div class="intro"><h2>خلاصه وضعیت خانه</h2><p>گزارش موجودی و خرید ماهانه</p></div>';
+ html+=row('موجودی کافی',ok,'var(--ok)')+row('نیازمند خرید',low,'var(--red)')+row('مقدار نامشخص',unknown,'var(--amber)');
+ html+='<div class="callout">مقدار برنج و لوبیا قرمز هنوز دقیق ثبت نشده است. برای محاسبه درست خرید، از بخش «موجودی خانه» مقدار واقعی آن‌ها را وارد کن.<br>مقدارهای هدف، پیشنهاد اولیه برای مصرف یک ماه خانواده ۶ نفره هستند و قابل ویرایش‌اند.</div><button class="reset" onclick="resetData()">بازگردانی فهرست اولیه</button>';
+ main.innerHTML=html;return;
+}
+for(const group of [...groups,...new Set(data.map(x=>x.group).filter(g=>!groups.includes(g))) ]){
+ let list=data.filter(x=>x.group===group);if(page==='shop')list=list.filter(x=>x.current<0||x.current<x.target);if(!list.length)continue;
+ html+=`<div class="category"><span>${esc(group)}</span><small>${fmt(list.length)} کالا</small></div>`;
+ for(const x of list){let unknown=x.current<0,status=unknown?'مقدار نامشخص':x.current<x.target?'کمبود':'کافی',cls=unknown?'unknown':x.current<x.target?'low':'good';let cur=unknown?'ثبت نشده':fmt(x.current)+' '+esc(x.unit);
+ html+=`<article class="item"><div class="itemtop"><span class="itemname">${esc(x.name)}</span><span class="pill ${cls}">${status}</span></div><div class="detail">موجود: ${cur}　 |　 حداقل ماهانه: ${fmt(x.target)} ${esc(x.unit)}</div>`;
+ if(unknown&&x.note)html+=`<div class="note">${esc(x.note)}</div>`;
+ if(page==='shop'&&!unknown){let gap=Math.max(0,x.target-x.current);html+=`<div class="deficit">مقدار موردنیاز برای خرید: ${fmt(gap)} ${esc(x.unit)}${x.price>0?' · هزینه تقریبی: '+fmt(gap*x.price)+' تومان':''}</div>`}
+ html+=`<div class="actions"><button class="btn edit" onclick="editItem(${x.id})">ویرایش موجودی</button>${page==='shop'&&!unknown?`<button class="btn buy" onclick="bought(${x.id})">خریدم</button>`:''}</div></article>`;
+ }
+ html+=`<button class="add" onclick="addItem('${esc(group)}')">＋ افزودن کالا به این بخش</button>`;
+}
+if(page==='shop'){let cost=data.reduce((s,x)=>s+(x.current>=0?Math.max(0,x.target-x.current)*x.price:0),0);html+=`<div class="callout">جمع هزینه کالاهایی که قیمتشان ثبت شده: <b>${fmt(cost)} تومان</b><br>برای محاسبه هزینه، قیمت هر واحد را از بخش ویرایش کالا وارد کن.</div>`}
+main.innerHTML=html;
+}
+function row(label,value,color){return `<div class="summaryrow"><span>${label}</span><b style="color:${color}">${fmt(value)}</b></div>`}
+function parseNum(v){return Number(String(v).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫/g,'.').replace(/,/g,'.').trim())}
+function editItem(id){const x=data.find(a=>a.id===id);if(!x)return;let c=prompt('موجودی فعلی '+x.name+' ('+x.unit+') را وارد کن. برای نامشخص گذاشتن، لغو را بزن:',x.current<0?'':x.current);if(c===null)return;let t=prompt('حداقل موجودی ماهانه ('+x.unit+'):',x.target);if(t===null)return;let p=prompt('قیمت هر واحد به تومان (اختیاری):',x.price||'');if(p===null)p=x.price;let cv=parseNum(c),tv=parseNum(t),pv=parseNum(p);if(c.trim()!==''&&Number.isFinite(cv)&&cv>=0)x.current=cv;if(Number.isFinite(tv)&&tv>0)x.target=tv;if(Number.isFinite(pv)&&pv>=0)x.price=pv;x.note='';save();render()}
+function addItem(group){let name=prompt('نام کالا را وارد کن:');if(!name||!name.trim())return;let target=prompt('حداقل مقدار ماهانه را وارد کن:','1');if(target===null)return;let t=parseNum(target);if(!Number.isFinite(t)||t<=0){alert('مقدار باید بیشتر از صفر باشد.');return}let unit=prompt('واحد کالا را وارد کن (مثلاً کیلوگرم، عدد یا بسته):','عدد')||'عدد';let id=data.reduce((m,x)=>Math.max(m,x.id),0)+1;data.push({id,name:name.trim(),group,target:t,unit:unit.trim(),current:0,note:'',price:0});save();render()}
+function bought(id){const x=data.find(a=>a.id===id);if(!x)return;x.current=x.target;save();render()}
+function resetData(){if(confirm('تمام مقدارهای ثبت‌شده و کالاهای افزوده‌شده پاک و فهرست اولیه جایگزین شود؟')){data=seed.map(x=>({...x}));save();render()}}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{page=b.dataset.page;render()}));render();
+</script></body></html>
