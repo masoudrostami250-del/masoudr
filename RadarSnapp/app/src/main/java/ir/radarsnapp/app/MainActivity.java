@@ -104,7 +104,7 @@ public class MainActivity extends Activity {
 
     private void updateMap() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        String log = prefs.getString("offer_log", "");
+        String log = prefs.getString("offer_log_v2", "");
         JSONArray points = new JSONArray();
         int count = 0;
         if (!log.isEmpty()) {
