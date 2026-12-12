@@ -14,6 +14,8 @@ public class SnappReaderService extends AccessibilityService {
     private String pendingText = "";
     private String pendingSignature = "";
     private boolean offerSavedForCurrentScreen = false;
+    private String lastSavedSignature = "";
+    private long lastSavedAt = 0L;
     private Runnable pendingSave;
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -48,8 +50,19 @@ public class SnappReaderService extends AccessibilityService {
             String stableText = pendingText;
             String stableSignature = pendingSignature;
             if (stableText.isEmpty() || stableSignature.isEmpty()) return;
+            long now = System.currentTimeMillis();
+            // Some Snapp UI updates briefly hide/rebuild the offer tree. Do not
+            // record the same complete screen twice during that redraw cycle.
+            if (stableSignature.equals(lastSavedSignature) && now - lastSavedAt < 12000L) {
+                offerSavedForCurrentScreen = true;
+                return;
+            }
             int offerCount = countFareCards(stableText);
-            if (saveOffers(stableText, offerCount)) offerSavedForCurrentScreen = true;
+            if (saveOffers(stableText, offerCount)) {
+                offerSavedForCurrentScreen = true;
+                lastSavedSignature = stableSignature;
+                lastSavedAt = now;
+            }
         };
         handler.postDelayed(pendingSave, 1100);
     }
