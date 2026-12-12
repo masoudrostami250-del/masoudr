@@ -8,7 +8,7 @@ import android.preference.PreferenceManager;
 import android.os.Handler;
 import android.os.Looper;
 
-/** Records one stable offer per offer-screen appearance. */
+/** Records every fare card found on one stable offer-screen appearance. */
 public class SnappReaderService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String pendingText = "";
@@ -48,12 +48,13 @@ public class SnappReaderService extends AccessibilityService {
             String stableText = pendingText;
             String stableSignature = pendingSignature;
             if (stableText.isEmpty() || stableSignature.isEmpty()) return;
-            if (saveOffer(stableText)) offerSavedForCurrentScreen = true;
+            int offerCount = countFareCards(stableText);
+            if (saveOffers(stableText, offerCount)) offerSavedForCurrentScreen = true;
         };
         handler.postDelayed(pendingSave, 1100);
     }
 
-    private boolean saveOffer(String text) {
+    private boolean saveOffers(String text, int offerCount) {
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
         String lat = p.getString("last_lat", "");
         String lon = p.getString("last_lon", "");
@@ -61,12 +62,27 @@ public class SnappReaderService extends AccessibilityService {
 
         long now = System.currentTimeMillis();
         String old = p.getString("offer_log_v2", "");
-        String line = now + "|" + lat + "|" + lon + "|" +
-            text.replace('\n', ' ').replace('|', '/') + "\n";
-        String combined = old + line;
+        String safeText = text.replace('\n', ' ').replace('|', '/');
+        StringBuilder added = new StringBuilder();
+        int copies = Math.max(1, Math.min(offerCount, 10));
+        for (int i = 0; i < copies; i++) {
+            added.append(now).append("|").append(lat).append("|").append(lon)
+                .append("|").append(safeText).append("\n");
+        }
+        String combined = old + added.toString();
         if (combined.length() > 60000) combined = combined.substring(combined.length() - 45000);
         p.edit().putString("offer_log_v2", combined).apply();
         return true;
+    }
+
+
+    private int countFareCards(String text) {
+        int count = 0;
+        for (int i = 0; i < text.length(); i++) {
+            if (text.startsWith("تومان", i)) { count++; i += 4; }
+            else if (text.startsWith("تومن", i)) { count++; i += 3; }
+        }
+        return Math.max(1, count);
     }
 
     private void cancelPending() {
