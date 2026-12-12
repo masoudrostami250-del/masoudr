@@ -18,6 +18,9 @@ import android.graphics.Color;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -27,6 +30,19 @@ public class MainActivity extends Activity {
     private LocationManager locationManager;
     private double lat = 35.6892, lon = 51.3890;
     private static final int REQ_LOC = 11;
+    private final Handler presenceHandler = new Handler(Looper.getMainLooper());
+    private long lastPresenceTick = 0;
+    private final Runnable presenceTick = new Runnable() {
+        @Override public void run() {
+            long now = SystemClock.elapsedRealtime();
+            if (lastPresenceTick != 0) {
+                long delta = now - lastPresenceTick;
+                if (delta >= 50000 && delta <= 90000) addPresenceSeconds((int)(delta / 1000));
+            }
+            lastPresenceTick = now;
+            presenceHandler.postDelayed(this, 60000);
+        }
+    };
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -69,6 +85,37 @@ public class MainActivity extends Activity {
         requestLocation();
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        lastPresenceTick = 0;
+        presenceHandler.removeCallbacks(presenceTick);
+        presenceHandler.postDelayed(presenceTick, 60000);
+    }
+
+    @Override protected void onPause() {
+        presenceHandler.removeCallbacks(presenceTick);
+        lastPresenceTick = 0;
+        super.onPause();
+    }
+
+    private void addPresenceSeconds(int seconds) {
+        if (seconds <= 0 || lat == 0 || lon == 0) return;
+        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
+        try {
+            JSONObject all = new JSONObject(prefs.getString("presence_time_v1", "{}"));
+            int gy = (int)Math.floor(lat / 0.005);
+            int gx = (int)Math.floor(lon / 0.006);
+            String key = gy + ":" + gx;
+            JSONObject cell = all.optJSONObject(key);
+            if (cell == null) cell = new JSONObject();
+            cell.put("lat", lat);
+            cell.put("lon", lon);
+            cell.put("seconds", cell.optInt("seconds", 0) + seconds);
+            all.put(key, cell);
+            prefs.edit().putString("presence_time_v1", all.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+
     private void saveLocation(double a, double b) {
         lat = a; lon = b;
         PreferenceManager.getDefaultSharedPreferences(this).edit()
@@ -106,6 +153,7 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         String log = prefs.getString("offer_log_v2", "");
         JSONArray points = new JSONArray();
+        JSONArray zones = new JSONArray();
         int count = 0;
         if (!log.isEmpty()) {
             String[] lines = log.split("\\n");
@@ -123,16 +171,32 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
             }
         }
+        try {
+            JSONObject all = new JSONObject(prefs.getString("presence_time_v1", "{}"));
+            java.util.Iterator<String> keys = all.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                JSONObject cell = all.optJSONObject(key);
+                if (cell != null) {
+                    JSONObject z = new JSONObject();
+                    z.put("key", key); z.put("lat", cell.optDouble("lat"));
+                    z.put("lon", cell.optDouble("lon")); z.put("seconds", cell.optInt("seconds"));
+                    zones.put(z);
+                }
+            }
+        } catch (Exception ignored) {}
+        int observedMinutes = 0;
+        for (int i=0;i<zones.length();i++) observedMinutes += zones.optJSONObject(i).optInt("seconds") / 60;
         status.setText(String.format(java.util.Locale.US,
-            "GPS: %.5f, %.5f  |  نقاط پیشنهاد ثبت‌شده: %d",lat,lon,count));
+            "GPS: %.5f, %.5f  |  پیشنهادها: %d  |  زمان ثبت حضور: %d دقیقه",lat,lon,count,observedMinutes));
         if (count == 0) status.append("\\nهنوز نقطه‌ای ثبت نشده؛ دسترسی را فعال کن و پس از دریافت پیشنهاد، نقشه را تازه کن.");
         if (map != null) {
-            String js = "if(window.setCenter){setCenter(" + lat + "," + lon + ");renderOffers(" + points.toString() + ");}";
+            String js = "if(window.setCenter){setCenter(" + lat + "," + lon + ");renderOffers(" + points.toString() + "," + zones.toString() + ");}";
             map.evaluateJavascript(js, null);
         }
     }
 
     private String html() {
-        return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><style>html,body,#map{height:100%;margin:0}.note{position:absolute;z-index:999;bottom:8px;left:8px;right:8px;background:#fff;padding:9px;border-radius:8px;font:14px sans-serif;line-height:1.7;box-shadow:0 1px 5px #777}.legend{font-weight:bold}</style></head><body><div id='map'></div><div class='note' id='note'>دایره آبی: محدوده ۵ کیلومتر. نقاط و تراکم فقط بر اساس پیشنهادهایی است که همین گوشی ثبت کرده؛ آمار کل اسنپ نیست.</div><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>var map=L.map('map').setView(["+lat+","+lon+"],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);var me=L.marker(["+lat+","+lon+"]).addTo(map).bindPopup('موقعیت فعلی شما');var ring=L.circle(["+lat+","+lon+"],{radius:5000,color:'#2878c8',fillOpacity:0.04,weight:3}).addTo(map);var offerLayer=L.layerGroup().addTo(map);function setCenter(a,b){me.setLatLng([a,b]);ring.setLatLng([a,b]);}function renderOffers(items){offerLayer.clearLayers();var cells={};items.forEach(function(p){var y=Math.floor(p.lat/0.005),x=Math.floor(p.lon/0.006);var k=y+':'+x;if(!cells[k])cells[k]={n:0,lat:0,lon:0};cells[k].n++;cells[k].lat+=p.lat;cells[k].lon+=p.lon;});var arr=Object.keys(cells).map(function(k){var c=cells[k];c.lat/=c.n;c.lon/=c.n;return c;}).sort(function(a,b){return b.n-a.n;});arr.forEach(function(c,i){var color=c.n>=4?'#d7191c':(c.n>=2?'#f39c12':'#159447');L.circle([c.lat,c.lon],{radius:Math.min(450,130+c.n*55),color:color,fillColor:color,fillOpacity:0.28,weight:2}).addTo(offerLayer).bindPopup('تعداد پیشنهادهای ثبت‌شده در این محدوده: '+c.n+(i===0?'؛ بیشترین ثبت فعلی':'') );});var note=document.getElementById('note');if(arr.length){note.innerHTML='<span class=legend>تراکم پیشنهادهای ثبت‌شده</span><br>سبز: ۱ مورد | نارنجی: ۲ تا ۳ مورد | قرمز: ۴ مورد یا بیشتر<br>بیشترین ثبت فعلی: '+arr[0].n+' پیشنهاد در یک محدوده. این فقط داده‌های گوشی شماست و به معنی تقاضای واقعی یا تعداد رانندگان نیست.';}else{note.innerHTML='هنوز پیشنهاد ثبت‌شده‌ای برای ساخت نقشه تراکم وجود ندارد.';}}</script></body></html>";
+        return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><style>html,body,#map{height:100%;margin:0}.note{position:absolute;z-index:999;bottom:8px;left:8px;right:8px;background:#fff;padding:9px;border-radius:8px;font:14px sans-serif;line-height:1.7;box-shadow:0 1px 5px #777}.legend{font-weight:bold}</style></head><body><div id='map'></div><div class='note' id='note'>دایره آبی: محدوده ۵ کیلومتر. نقاط و تراکم فقط بر اساس پیشنهادهایی است که همین گوشی ثبت کرده؛ آمار کل اسنپ نیست.</div><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>var map=L.map('map').setView(["+lat+","+lon+"],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);var me=L.marker(["+lat+","+lon+"]).addTo(map).bindPopup('موقعیت فعلی شما');var ring=L.circle(["+lat+","+lon+"],{radius:5000,color:'#2878c8',fillOpacity:0.04,weight:3}).addTo(map);var offerLayer=L.layerGroup().addTo(map);function setCenter(a,b){me.setLatLng([a,b]);ring.setLatLng([a,b]);}function renderOffers(items,zones){offerLayer.clearLayers();var cells={};items.forEach(function(p){var y=Math.floor(p.lat/0.005),x=Math.floor(p.lon/0.006),k=y+':'+x;if(!cells[k])cells[k]={n:0,seconds:0,lat:0,lon:0};cells[k].n++;cells[k].lat+=p.lat;cells[k].lon+=p.lon;});Object.keys(cells).forEach(function(k){var c=cells[k];c.lat/=c.n;c.lon/=c.n;});zones.forEach(function(z){if(!cells[z.key])cells[z.key]={n:0,seconds:0,lat:z.lat,lon:z.lon};cells[z.key].seconds=z.seconds;});var arr=Object.keys(cells).map(function(k){var c=cells[k];c.rate=c.seconds>=300?c.n/(c.seconds/3600):-1;c.key=k;return c;}).filter(function(c){return c.seconds>=300;}).sort(function(a,b){return b.rate-a.rate;});arr.forEach(function(c){var color=c.n===0?'#777777':(c.rate>=4?'#d7191c':(c.rate>=1.5?'#f39c12':'#159447'));var label=c.n===0?'بدون پیشنهاد ثبت‌شده در زمان مشاهده':(c.rate.toFixed(1)+' پیشنهاد در ساعت مشاهده');L.circle([c.lat,c.lon],{radius:350,color:color,fillColor:color,fillOpacity:0.28,weight:2}).addTo(offerLayer).bindPopup('پیشنهاد ثبت‌شده: '+c.n+'<br>زمان مشاهده: '+Math.round(c.seconds/60)+' دقیقه<br>نرخ مشاهده: '+label);});var note=document.getElementById('note');if(arr.length){var best=arr[0];note.innerHTML='<span class=legend>تحلیل بر اساس زمان حضور ثبت‌شده</span><br>قرمز: ۴ یا بیشتر پیشنهاد در ساعت | نارنجی: ۱٫۵ تا ۴ | سبز: کمتر از ۱٫۵ | خاکستری: بدون پیشنهاد ثبت‌شده<br>بهترین نرخ مشاهده فعلی: '+best.rate.toFixed(1)+' پیشنهاد در ساعت. فقط خانه‌هایی با حداقل ۵ دقیقه مشاهده نمایش داده می‌شوند. داده‌ها فقط مربوط به زمان بازبودن رادار و پیشنهادهای همین گوشی است؛ آمار واقعی کل اسنپ نیست.';}else{note.innerHTML='برای تحلیل منطقه‌ای، رادار را هنگام حضور در محل باز نگه دار تا زمان مشاهده ثبت شود؛ پس از حداقل ۵ دقیقه در هر محدوده، مقایسه نرخ پیشنهادها ممکن می‌شود.';}}</script></body></html>";
     }
 }
