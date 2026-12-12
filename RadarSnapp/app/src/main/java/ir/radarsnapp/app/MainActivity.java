@@ -20,7 +20,6 @@ import android.preference.PreferenceManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.SystemClock;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -30,19 +29,6 @@ public class MainActivity extends Activity {
     private LocationManager locationManager;
     private double lat = 35.6892, lon = 51.3890;
     private static final int REQ_LOC = 11;
-    private final Handler presenceHandler = new Handler(Looper.getMainLooper());
-    private long lastPresenceTick = 0;
-    private final Runnable presenceTick = new Runnable() {
-        @Override public void run() {
-            long now = SystemClock.elapsedRealtime();
-            if (lastPresenceTick != 0) {
-                long delta = now - lastPresenceTick;
-                if (delta >= 50000 && delta <= 90000) addPresenceSeconds((int)(delta / 1000));
-            }
-            lastPresenceTick = now;
-            presenceHandler.postDelayed(this, 60000);
-        }
-    };
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -83,37 +69,23 @@ public class MainActivity extends Activity {
 
         map.loadDataWithBaseURL("https://localhost/", html(), "text/html", "UTF-8", null);
         requestLocation();
+        startPresenceTracking();
+    }
+
+    private void startPresenceTracking() {
+        if (Build.VERSION.SDK_INT >= 23 &&
+            checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) return;
+        try {
+            Intent i = new Intent(this, PresenceTrackingService.class);
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(i); else startService(i);
+        } catch (Exception e) {
+            status.setText("سرویس ثبت حضور شروع نشد؛ مجوز مکان و اعلان‌ها را بررسی کن.");
+        }
     }
 
     @Override protected void onResume() {
         super.onResume();
-        lastPresenceTick = 0;
-        presenceHandler.removeCallbacks(presenceTick);
-        presenceHandler.postDelayed(presenceTick, 60000);
-    }
-
-    @Override protected void onPause() {
-        presenceHandler.removeCallbacks(presenceTick);
-        lastPresenceTick = 0;
-        super.onPause();
-    }
-
-    private void addPresenceSeconds(int seconds) {
-        if (seconds <= 0 || lat == 0 || lon == 0) return;
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-        try {
-            JSONObject all = new JSONObject(prefs.getString("presence_time_v1", "{}"));
-            int gy = (int)Math.floor(lat / 0.005);
-            int gx = (int)Math.floor(lon / 0.006);
-            String key = gy + ":" + gx;
-            JSONObject cell = all.optJSONObject(key);
-            if (cell == null) cell = new JSONObject();
-            cell.put("lat", lat);
-            cell.put("lon", lon);
-            cell.put("seconds", cell.optInt("seconds", 0) + seconds);
-            all.put(key, cell);
-            prefs.edit().putString("presence_time_v1", all.toString()).apply();
-        } catch (Exception ignored) {}
+        updateMap();
     }
 
     private void saveLocation(double a, double b) {
@@ -146,7 +118,7 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) {
         super.onRequestPermissionsResult(r,p,g);
-        if(r==REQ_LOC && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED) requestLocation();
+        if(r==REQ_LOC && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED) { requestLocation(); startPresenceTracking(); }
     }
 
     private void updateMap() {
