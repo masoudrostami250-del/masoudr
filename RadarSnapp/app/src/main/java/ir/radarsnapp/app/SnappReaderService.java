@@ -6,7 +6,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
-/** Reads visible Snapp Driver offer text locally; it does not transmit screen content. */
+/** Locally records visible Snapp Driver offer text and the last GPS fix. */
 public class SnappReaderService extends AccessibilityService {
     private long lastSaved = 0;
     private String lastText = "";
@@ -23,13 +23,18 @@ public class SnappReaderService extends AccessibilityService {
         if (text.length() < 12 || text.equals(lastText)) return;
         lastText = text;
         lastSaved = now;
+
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
+        String lat = p.getString("last_lat", "");
+        String lon = p.getString("last_lon", "");
+        if (lat.isEmpty() || lon.isEmpty()) return;
         String old = p.getString("offer_log", "");
-        String line = now + "|" + text.replace('\n', ' ').replace('|', '/') + "\n";
+        String line = now + "|" + lat + "|" + lon + "|" + text.replace('\n', ' ').replace('|', '/') + "\n";
         String combined = old + line;
         if (combined.length() > 60000) combined = combined.substring(combined.length() - 45000);
         p.edit().putString("offer_log", combined).apply();
     }
+
     private void collect(AccessibilityNodeInfo node, StringBuilder out, int depth) {
         if (node == null || depth > 25) return;
         CharSequence t = node.getText();
@@ -38,5 +43,6 @@ public class SnappReaderService extends AccessibilityService {
         if (d != null && d.length() > 0) out.append(d).append(' ');
         for (int i = 0; i < node.getChildCount(); i++) collect(node.getChild(i), out, depth + 1);
     }
+
     @Override public void onInterrupt() {}
 }
