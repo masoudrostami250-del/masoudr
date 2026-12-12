@@ -18,6 +18,8 @@ import android.graphics.Color;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 import android.os.Build;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private TextView status;
@@ -28,38 +30,109 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setPadding(12,12,12,12); root.setBackgroundColor(Color.WHITE);
-        TextView title = new TextView(this); title.setText("رادار اسنپ  |  محدوده ۳ کیلومتری"); title.setTextSize(20); title.setTextColor(Color.BLACK); title.setPadding(4,8,4,12); root.addView(title);
-        status = new TextView(this); status.setText("در انتظار دریافت موقعیت GPS…"); status.setTextSize(14); root.addView(status);
-        Button access = new Button(this); access.setText("فعال‌کردن دسترسی ثبت پیشنهادهای اسنپ"); access.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))); root.addView(access);
-        Button refresh = new Button(this); refresh.setText("به‌روزرسانی نقشه و آمار محلی"); refresh.setOnClickListener(v -> updateMap()); root.addView(refresh);
-        map = new WebView(this); map.getSettings().setJavaScriptEnabled(true); map.setWebViewClient(new WebViewClient()); root.addView(map, new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(12,12,12,12);
+        root.setBackgroundColor(Color.WHITE);
+
+        TextView title = new TextView(this);
+        title.setText("رادار اسنپ  |  محدوده ۵ کیلومتری");
+        title.setTextSize(20);
+        title.setTextColor(Color.BLACK);
+        title.setPadding(4,8,4,8);
+        root.addView(title);
+
+        status = new TextView(this);
+        status.setText("در انتظار دریافت موقعیت GPS…");
+        status.setTextSize(14);
+        status.setTextColor(Color.DKGRAY);
+        status.setPadding(4,4,4,8);
+        root.addView(status);
+
+        Button access = new Button(this);
+        access.setText("فعال‌کردن دسترسی ثبت پیشنهادهای اسنپ");
+        access.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        root.addView(access);
+
+        Button refresh = new Button(this);
+        refresh.setText("به‌روزرسانی نقشه و نقاط ثبت‌شده");
+        refresh.setOnClickListener(v -> updateMap());
+        root.addView(refresh);
+
+        map = new WebView(this);
+        map.getSettings().setJavaScriptEnabled(true);
+        map.setWebViewClient(new WebViewClient());
+        root.addView(map, new LinearLayout.LayoutParams(-1,0,1));
         setContentView(root);
+
         map.loadDataWithBaseURL("https://localhost/", html(), "text/html", "UTF-8", null);
         requestLocation();
     }
+
+    private void saveLocation(double a, double b) {
+        lat = a; lon = b;
+        PreferenceManager.getDefaultSharedPreferences(this).edit()
+            .putString("last_lat", String.valueOf(a))
+            .putString("last_lon", String.valueOf(b)).apply();
+    }
+
     private void requestLocation() {
-        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) { requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC); return; }
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+            return;
+        }
         try {
             locationManager = (LocationManager)getSystemService(LOCATION_SERVICE);
             Location last = locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER);
             if (last == null) last = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-            if (last != null) { lat = last.getLatitude(); lon = last.getLongitude(); updateMap(); }
+            if (last != null) { saveLocation(last.getLatitude(), last.getLongitude()); updateMap(); }
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 5000, 20, new LocationListener() {
-                public void onLocationChanged(Location l) { lat=l.getLatitude(); lon=l.getLongitude(); updateMap(); }
-                public void onStatusChanged(String p,int s,android.os.Bundle e){} public void onProviderEnabled(String p){} public void onProviderDisabled(String p){}
+                public void onLocationChanged(Location l) { saveLocation(l.getLatitude(), l.getLongitude()); updateMap(); }
+                public void onStatusChanged(String p,int s,android.os.Bundle e){}
+                public void onProviderEnabled(String p){}
+                public void onProviderDisabled(String p){}
             });
-        } catch (Exception e) { status.setText("دریافت GPS ممکن نشد؛ مجوز مکان را بررسی کن."); }
+        } catch (Exception e) {
+            status.setText("دریافت GPS ممکن نشد؛ مجوز مکان و روشن‌بودن GPS را بررسی کن.");
+        }
     }
-    @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) { super.onRequestPermissionsResult(r,p,g); if(r==REQ_LOC && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED) requestLocation(); }
+
+    @Override public void onRequestPermissionsResult(int r, String[] p, int[] g) {
+        super.onRequestPermissionsResult(r,p,g);
+        if(r==REQ_LOC && g.length>0 && g[0]==PackageManager.PERMISSION_GRANTED) requestLocation();
+    }
+
     private void updateMap() {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
         String log = prefs.getString("offer_log", "");
-        int count = log.isEmpty()?0:log.split("\\n").length;
-        status.setText(String.format(java.util.Locale.US,"GPS: %.5f, %.5f  |  ثبت محلی پیشنهادها: %d",lat,lon,count));
-        if (map != null) map.evaluateJavascript("if(window.setCenter){setCenter("+lat+","+lon+");}", null);
+        JSONArray points = new JSONArray();
+        int count = 0;
+        if (!log.isEmpty()) {
+            String[] lines = log.split("\\n");
+            for (String line : lines) {
+                try {
+                    String[] parts = line.split("\\|", 4);
+                    if (parts.length < 3) continue;
+                    double a = Double.parseDouble(parts[1]);
+                    double b = Double.parseDouble(parts[2]);
+                    JSONObject point = new JSONObject();
+                    point.put("lat", a); point.put("lon", b);
+                    point.put("time", parts[0]);
+                    points.put(point);
+                    count++;
+                } catch (Exception ignored) {}
+            }
+        }
+        status.setText(String.format(java.util.Locale.US,
+            "GPS: %.5f, %.5f  |  نقاط پیشنهاد ثبت‌شده: %d",lat,lon,count));
+        if (count == 0) status.append("\\nهنوز نقطه‌ای ثبت نشده؛ دسترسی را فعال کن و پس از دریافت پیشنهاد، نقشه را تازه کن.");
+        if (map != null) {
+            String js = "if(window.setCenter){setCenter(" + lat + "," + lon + ");renderOffers(" + points.toString() + ");}";
+            map.evaluateJavascript(js, null);
+        }
     }
+
     private String html() {
-        return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><style>html,body,#map{height:100%;margin:0} .note{position:absolute;z-index:999;bottom:8px;left:8px;right:8px;background:#fff;padding:8px;border-radius:8px;font:13px sans-serif}</style></head><body><div id='map'></div><div class='note'>نقشه و شعاع ۳ کیلومتر. رنگ‌بندی تقاضا تا زمان جمع‌آوری داده کافی، تخمینی/ناموجود است.</div><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>var map=L.map('map').setView(["+lat+","+lon+"],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);var me=L.marker(["+lat+","+lon+"]).addTo(map).bindPopup('موقعیت فعلی');var ring=L.circle(["+lat+","+lon+"],{radius:3000,color:'#2878c8',fillOpacity:0.05}).addTo(map);function setCenter(a,b){me.setLatLng([a,b]);ring.setLatLng([a,b]);map.setView([a,b],13);}</script></body></html>";
+        return "<!doctype html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'><link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'><style>html,body,#map{height:100%;margin:0}.note{position:absolute;z-index:999;bottom:8px;left:8px;right:8px;background:#fff;padding:9px;border-radius:8px;font:14px sans-serif;line-height:1.7}</style></head><body><div id='map'></div><div class='note'>دایره آبی: محدوده ۵ کیلومتر. هر نقطه سبز: محل ثبت یک پیشنهاد روی همین گوشی. این نقاط آمار کل رانندگان یا کل درخواست‌های اسنپ نیستند.</div><script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script><script>var map=L.map('map').setView(["+lat+","+lon+"],12);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);var me=L.marker(["+lat+","+lon+"]).addTo(map).bindPopup('موقعیت فعلی شما');var ring=L.circle(["+lat+","+lon+"],{radius:5000,color:'#2878c8',fillOpacity:0.05,weight:3}).addTo(map);var offerLayer=L.layerGroup().addTo(map);function setCenter(a,b){me.setLatLng([a,b]);ring.setLatLng([a,b]);}function renderOffers(items){offerLayer.clearLayers();items.forEach(function(p){L.circleMarker([p.lat,p.lon],{radius:7,color:'#087f23',fillColor:'#20c45a',fillOpacity:0.9}).addTo(offerLayer).bindPopup('محل دریافت پیشنهاد ثبت‌شده');});}</script></body></html>";
     }
 }
