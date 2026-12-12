@@ -13,6 +13,7 @@ public class SnappReaderService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private String pendingText = "";
     private String pendingSignature = "";
+    private int pendingOfferCount = 1;
     private boolean offerSavedForCurrentScreen = false;
     private String lastSavedSignature = "";
     private long lastSavedAt = 0L;
@@ -43,6 +44,7 @@ public class SnappReaderService extends AccessibilityService {
         String signature = normalize(text);
         pendingText = text;
         pendingSignature = signature;
+        pendingOfferCount = countOfferCards(root, text);
 
         // Wait until the offer content settles; changing UI events restart the debounce.
         cancelPending();
@@ -57,7 +59,7 @@ public class SnappReaderService extends AccessibilityService {
                 offerSavedForCurrentScreen = true;
                 return;
             }
-            int offerCount = countFareCards(stableText);
+            int offerCount = pendingOfferCount;
             if (saveOffers(stableText, offerCount)) {
                 offerSavedForCurrentScreen = true;
                 lastSavedSignature = stableSignature;
@@ -88,6 +90,47 @@ public class SnappReaderService extends AccessibilityService {
         return true;
     }
 
+
+
+    // Prefer the actual Snapp offer RecyclerView items. Counting currency strings
+    // in the whole accessibility tree can count price labels more than once.
+    private int countOfferCards(AccessibilityNodeInfo root, String text) {
+        AccessibilityNodeInfo list = findOfferRecycler(root, 0);
+        if (list != null) {
+            int cards = 0;
+            for (int i = 0; i < list.getChildCount(); i++) {
+                AccessibilityNodeInfo child = list.getChild(i);
+                if (child != null && subtreeHasFareAndDistance(child, 0)) cards++;
+            }
+            if (cards > 0) return Math.min(cards, 10);
+        }
+        return countFareCards(text);
+    }
+
+    private AccessibilityNodeInfo findOfferRecycler(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 30) return null;
+        String id = node.getViewIdResourceName();
+        if (id != null && id.toLowerCase().contains("offerrecyclerview")) return node;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            AccessibilityNodeInfo found = findOfferRecycler(node.getChild(i), depth + 1);
+            if (found != null) return found;
+        }
+        return null;
+    }
+
+    private boolean subtreeHasFareAndDistance(AccessibilityNodeInfo node, int depth) {
+        if (node == null || depth > 20) return false;
+        StringBuilder value = new StringBuilder();
+        CharSequence t = node.getText();
+        CharSequence d = node.getContentDescription();
+        if (t != null) value.append(t).append(' ');
+        if (d != null) value.append(d).append(' ');
+        if (containsFare(value.toString()) && hasDistance(value.toString())) return true;
+        for (int i = 0; i < node.getChildCount(); i++) {
+            if (subtreeHasFareAndDistance(node.getChild(i), depth + 1)) return true;
+        }
+        return false;
+    }
 
     private int countFareCards(String text) {
         // Accessibility may expose the same fare in both text and contentDescription.
