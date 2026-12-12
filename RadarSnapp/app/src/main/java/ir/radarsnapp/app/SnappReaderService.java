@@ -5,56 +5,80 @@ import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
+import android.os.Handler;
+import android.os.Looper;
 
-/** Locally records likely Snapp trip offers with the latest known GPS fix. */
+/** Records one stable offer per offer-screen appearance. */
 public class SnappReaderService extends AccessibilityService {
-    private long lastSaved = 0;
-    private String lastOfferSignature = "";
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private String pendingText = "";
+    private String pendingSignature = "";
+    private boolean offerSavedForCurrentScreen = false;
+    private Runnable pendingSave;
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) {
         if (event == null || event.getPackageName() == null ||
             !"cab.snapp.driver".contentEquals(event.getPackageName())) return;
 
-        // Do not throttle incoming UI events before checking their content:
-        // Snapp may first send a window event and then populate the offer text.
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return;
 
         StringBuilder out = new StringBuilder();
         collect(root, out, 0);
         String text = out.toString().trim();
-        if (text.length() < 12) return;
 
-        // Accept Persian/Arabic/Latin distance labels and toman fare text.
-        if (!hasDistance(text) || !containsFare(text)) return;
+        // Leaving the offer UI re-arms the recorder for the next trip.
+        if (text.length() < 12 || !hasDistance(text) || !containsFare(text)) {
+            cancelPending();
+            offerSavedForCurrentScreen = false;
+            pendingSignature = "";
+            return;
+        }
 
-        long now = System.currentTimeMillis();
-        if (now - lastSaved < 900) return;
+        // Ignore repeated accessibility events while this offer is already recorded.
+        if (offerSavedForCurrentScreen) return;
 
         String signature = normalize(text);
-        if (signature.equals(lastOfferSignature)) return;
+        pendingText = text;
+        pendingSignature = signature;
 
+        // Wait until the offer content settles; changing UI events restart the debounce.
+        cancelPending();
+        pendingSave = () -> {
+            String stableText = pendingText;
+            String stableSignature = pendingSignature;
+            if (stableText.isEmpty() || stableSignature.isEmpty()) return;
+            if (saveOffer(stableText)) offerSavedForCurrentScreen = true;
+        };
+        handler.postDelayed(pendingSave, 1100);
+    }
+
+    private boolean saveOffer(String text) {
         SharedPreferences p = PreferenceManager.getDefaultSharedPreferences(this);
         String lat = p.getString("last_lat", "");
         String lon = p.getString("last_lon", "");
-        if (lat.isEmpty() || lon.isEmpty()) return;
+        if (lat.isEmpty() || lon.isEmpty()) return false;
 
+        long now = System.currentTimeMillis();
         String old = p.getString("offer_log_v2", "");
         String line = now + "|" + lat + "|" + lon + "|" +
             text.replace('\n', ' ').replace('|', '/') + "\n";
         String combined = old + line;
         if (combined.length() > 60000) combined = combined.substring(combined.length() - 45000);
         p.edit().putString("offer_log_v2", combined).apply();
+        return true;
+    }
 
-        // Mark as seen only after the record has actually been saved.
-        lastOfferSignature = signature;
-        lastSaved = now;
+    private void cancelPending() {
+        if (pendingSave != null) {
+            handler.removeCallbacks(pendingSave);
+            pendingSave = null;
+        }
     }
 
     private boolean hasDistance(String text) {
         String s = text.toLowerCase();
-        return s.contains("کیلومتر") || s.contains("كيلومتر") ||
-               s.contains("km") || s.contains(" کیلومتر");
+        return s.contains("کیلومتر") || s.contains("كيلومتر") || s.contains("km");
     }
 
     private boolean containsFare(String text) {
@@ -83,5 +107,5 @@ public class SnappReaderService extends AccessibilityService {
         for (int i = 0; i < node.getChildCount(); i++) collect(node.getChild(i), out, depth + 1);
     }
 
-    @Override public void onInterrupt() {}
+    @Override public void onInterrupt() { cancelPending(); }
 }
