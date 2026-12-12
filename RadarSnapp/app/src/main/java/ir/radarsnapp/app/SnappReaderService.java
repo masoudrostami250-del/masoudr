@@ -77,12 +77,33 @@ public class SnappReaderService extends AccessibilityService {
 
 
     private int countFareCards(String text) {
-        int count = 0;
-        for (int i = 0; i < text.length(); i++) {
-            if (text.startsWith("تومان", i)) { count++; i += 4; }
-            else if (text.startsWith("تومن", i)) { count++; i += 3; }
+        // Accessibility may expose the same fare in both text and contentDescription.
+        // Count distinct normalized fare amounts so one offer is not duplicated.
+        java.util.HashSet<String> fares = new java.util.HashSet<>();
+        for (int i = 0; i < text.length();) {
+            int toman = text.indexOf("تومان", i);
+            int tomanShort = text.indexOf("تومن", i);
+            if (toman < 0 || (tomanShort >= 0 && tomanShort < toman)) toman = tomanShort;
+            if (toman < 0) break;
+
+            int start = toman - 1;
+            while (start >= 0) {
+                char c = text.charAt(start);
+                if (Character.isDigit(c) || "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٬,.، ".indexOf(c) >= 0) start--;
+                else break;
+            }
+            String raw = text.substring(start + 1, toman);
+            StringBuilder digits = new StringBuilder();
+            for (int k = 0; k < raw.length(); k++) {
+                char c = raw.charAt(k);
+                if (c >= '0' && c <= '9') digits.append(c);
+                else if (c >= '۰' && c <= '۹') digits.append((char)('0' + c - '۰'));
+                else if (c >= '٠' && c <= '٩') digits.append((char)('0' + c - '٠'));
+            }
+            if (digits.length() > 0) fares.add(digits.toString());
+            i = toman + (text.startsWith("تومان", toman) ? 5 : 4);
         }
-        return Math.max(1, count);
+        return Math.max(1, Math.min(fares.size(), 10));
     }
 
     private void cancelPending() {
