@@ -21,6 +21,7 @@ public class PresenceTrackingService extends Service {
     private static final String CHANNEL = "radar_presence";
     private LocationManager locationManager;
     private Location latest;
+    private LocationListener listener;
     private long lastSample = 0;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable sampler = new Runnable() {
@@ -40,12 +41,12 @@ public class PresenceTrackingService extends Service {
     @Override public void onCreate() {
         super.onCreate();
         createChannel();
-        Notification notification = new Notification.Builder(this, CHANNEL)
-            .setContentTitle("رادار اسنپ فعال است")
+        Notification.Builder nb = Build.VERSION.SDK_INT >= 26 ?
+            new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
+        Notification notification = nb.setContentTitle("رادار اسنپ فعال است")
             .setContentText("ثبت موقعیت و زمان حضور در پس‌زمینه")
             .setSmallIcon(android.R.drawable.ic_menu_mylocation)
-            .setOngoing(true)
-            .build();
+            .setOngoing(true).build();
         startForeground(41, notification);
         try {
             locationManager = (LocationManager)getSystemService(LOCATION_SERVICE);
@@ -57,7 +58,7 @@ public class PresenceTrackingService extends Service {
             Location net = locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
             latest = newer(gps, net);
             if (latest != null) saveLastLocation(latest);
-            LocationListener listener = new LocationListener() {
+            listener = new LocationListener() {
                 @Override public void onLocationChanged(Location l) {
                     latest = l;
                     saveLastLocation(l);
@@ -112,7 +113,7 @@ public class PresenceTrackingService extends Service {
     }
     @Override public void onDestroy() {
         handler.removeCallbacks(sampler);
-        if (locationManager != null) locationManager.removeUpdates((LocationListener)null);
+        if (locationManager != null && listener != null) locationManager.removeUpdates(listener);
         super.onDestroy();
     }
     @Override public IBinder onBind(Intent intent) { return null; }
