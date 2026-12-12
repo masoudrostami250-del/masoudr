@@ -3,5 +3,5 @@
     android:accessibilityFeedbackType="feedbackGeneric"
     android:notificationTimeout="700"
     android:canRetrieveWindowContent="true"
-    android:description="ثبت محلی متن پیشنهاد سفر در برنامه اسنپ راننده"
+    android:description="@string/accessibility_description"
     android:packageNames="cab.snapp.driver" />
