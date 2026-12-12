@@ -4,10 +4,10 @@ android {
     namespace 'ir.radarsnapp.app'
     compileSdk 35
     defaultConfig {
-        applicationId 'ir.radarsnapp.app'
+        applicationId 'ir.radarsnapp.app.background'
         minSdk 23
         targetSdk 28
         versionCode 1
-        versionName '1.0'
+        versionName '1.1'
     }
 }
