@@ -27,7 +27,7 @@ public class PresenceTrackingService extends Service {
     private final Runnable sampler = new Runnable() {
         @Override public void run() {
             long now = System.currentTimeMillis();
-            if (latest != null && now - latest.getTime() < 120000) {
+            if (latest != null) {
                 int seconds = lastSample == 0 ? 60 : (int)Math.min(90, Math.max(0, (now-lastSample)/1000));
                 if (seconds > 0) savePresence(latest.getLatitude(), latest.getLongitude(), seconds);
                 lastSample = now;
@@ -67,8 +67,8 @@ public class PresenceTrackingService extends Service {
                 @Override public void onProviderEnabled(String p) {}
                 @Override public void onProviderDisabled(String p) {}
             };
-            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000, 10, listener, Looper.getMainLooper());
-            locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30000, 10, listener, Looper.getMainLooper());
+            locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 30000, 0, listener, Looper.getMainLooper());
+            locationManager.requestLocationUpdates(LocationManager.NETWORK_PROVIDER, 30000, 0, listener, Looper.getMainLooper());
         } catch (Exception ignored) {}
         lastSample = System.currentTimeMillis();
         handler.postDelayed(sampler, 60000);
